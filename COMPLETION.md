@@ -1,10 +1,16 @@
 # Completion and verification
 
-## Current upgrade checkpoint — 26 October 2026
+## Release status on 11 December 2026
+
+Android users can [download the signed APK](https://lost-and-found-yzfl.onrender.com/download/android). iPhone users can [install from Safari](https://lost-and-found-yzfl.onrender.com/?install=1). Installation and launch passed on an Android emulator. Physical-device acceptance remains open.
+
+GitHub Actions runs cloud AI processing and encrypted backups. Both scheduled workflows completed successfully on 11 December. See [operations status](docs/OPERATIONS-STATUS.md) for the run records.
+
+## Historical upgrade checkpoint — 26 October 2026
 
 All 12 local verification groups passed, including a portable production build, authentication/storage/return races, background-job privacy and headless mobile-width browser workflows. Real pinned MiniLM/CLIP inference also passed a separate local smoke benchmark. See [the complete current report](docs/IMPROVEMENT-REPORT.md), [test evidence](docs/TEST-REPORT.md) and [deployment guide](docs/DEPLOYMENT-UPGRADE.md).
 
-The AI worker and daily private backups were activated on 29 October 2026. Live text/image inference, worker restart, and a remote backup restoring 22 tables and one photo passed. See [operations activation evidence](docs/OPERATIONS-STATUS.md). AI availability depends on this Windows computer remaining awake and signed in. Physical-phone acceptance and signed Android packaging remain outstanding. The entries below are historical records from earlier releases.
+The original Windows worker and daily private backups were activated on 29 October 2026. The initial remote backup restored 22 tables and one photo. GitHub Actions subsequently took over AI processing. The following entries describe earlier releases.
 
 ## Historical implementation and verification
 
@@ -57,7 +63,7 @@ The final browser preview was blocked by the browser URL security policy. No wor
 ## Public deployment and acceptance — 2026-10-24
 
 - Render successfully auto-deployed commit `feb8506` from `main` on 2026-10-23. The public URL is https://lost-and-found-yzfl.onrender.com/.
-- GitHub Actions run [39975602620](https://github.com/nikhiljadhav6869-sudo/lost-and-found/actions/runs/39975602620) completed successfully for that commit on `main`; the workflow covers type checking, build, integration, HTTP, PWA, upgrade, authentication and storage checks.
+- GitHub Actions run [39975602620](https://github.com/nikhiljadhav6869-sudo/Lost_and_Found/actions/runs/39975602620) completed successfully for that commit on `main`; the workflow covers type checking, build, integration, HTTP, PWA, upgrade, authentication and storage checks.
 - Remote Turso storage and the private Supabase photo bucket are configured. Startup accepted the remote configuration. The original local account, credential record and nine labelled demo reports were imported; there were no uploaded photos to migrate. The local source and a verified snapshot were retained outside Git.
 - Brevo transactional email credentials and a verified sender are configured. The intended administrator received the verification email, verified their address and signed in on 2026-10-24; the live identity endpoint confirmed `emailVerified: true`.
 - Read-only production checks passed again on 2026-10-24 after the free instance woke from inactivity: homepage, reports, statistics, guest identity, protected dashboard, manifest, service worker, offline page and all three manifest icons. All nine imported reports remained available; private report details were absent from public responses and the dashboard returned HTTP 401 to guests.
@@ -71,11 +77,11 @@ The final browser preview was blocked by the browser URL security policy. No wor
 
 ## Live acceptance follow-up — 2026-10-25
 
-- Commit `ad1912c` added the public app link, a shareable QR image and updated verification notes. GitHub Actions run [40121662274](https://github.com/nikhiljadhav6869-sudo/lost-and-found/actions/runs/40121662274) passed, and Render automatically deployed it successfully. The QR image is served at `/app-qr.png`.
+- Commit `ad1912c` added the public app link, a shareable QR image and updated verification notes. GitHub Actions run [40121662274](https://github.com/nikhiljadhav6869-sudo/Lost_and_Found/actions/runs/40121662274) passed, and Render automatically deployed it successfully. The QR image is served at `/app-qr.png`.
 - Both synthetic reports, their strong match and the pending ownership claim survived this redeployment. Signed-out access to the private claim was rejected.
 - The ordinary account submitted a synthetic private claim and message. The finder received both, and its reply was saved in the conversation. No actual ownership assertion or handover was involved.
 - Administrator hide, restore and dismiss actions passed live browser checks on the synthetic lost report. The public report endpoint rejected the hidden listing and served it again after restoration. It was then hidden again and its test moderation flag dismissed; the record is retained and reversible.
 - The finder approved the synthetic claim. The found report changed to `Return Arranged`. After the finder's confirmation, the conversation displayed `Waiting for the other person` and the public report remained `Return Arranged`; one participant could not complete it alone. No browser warnings or errors were observed during this check.
 - Added the shareable `/?install=1` link. It opens Android/iPhone installation guidance automatically and offers the browser's native install prompt when available, only after a user clicks. Closing guidance removes the install parameter while preserving other URL parameters. The public QR code now points to this link. TypeScript, the portable production build and all seven PWA checks passed. The isolated local browser preview could not connect; native installation still requires a real-phone check. No APK or App Store package was created.
 
-Still pending: completion of the production two-person return checks, old-session invalidation after a real password reset, and installation on actual Android/iPhone devices. The synthetic found report remains visible while its return test continues; the companion lost report is hidden. Automated coverage must not be represented as completed production browser or phone testing. Backup and cleanup tools are implemented and tested locally; no hosted maintenance or backup schedule has been provisioned.
+At the 25 October checkpoint, follow-up work included production two-person return checks, old-session invalidation after a real password reset, and installation on actual Android/iPhone devices. The hosted backup schedule was activated on 29 October.

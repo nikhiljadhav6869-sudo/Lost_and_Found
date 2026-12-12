@@ -54,14 +54,14 @@ No test group failed in the final local run. An intermediate sandboxed run could
 
 The Windows worker was installed with protected credentials, verified through the live availability endpoint, and stopped/restarted with child-process cleanup confirmed. A temporary owner-scoped production search produced real 384-dimensional text and 512-dimensional image vectors in approximately 92 seconds including initialization; the test search was then removed. This is an integration check, not an accuracy or latency guarantee.
 
-The [first production backup workflow](https://github.com/nikhiljadhav6869-sudo/lost-and-found/actions/runs/40755202045) passed encrypted upload, read-back, and an isolated restore of 22 tables and one photo. The private archive was independently confirmed in storage, and daily scheduling was enabled. [Activation details and limits](OPERATIONS-STATUS.md) document computer availability and schedule monitoring.
+The [first production backup workflow](https://github.com/nikhiljadhav6869-sudo/Lost_and_Found/actions/runs/40755202045) passed encrypted upload, read-back, and an isolated restore of 22 tables and one photo. The private archive was independently confirmed in storage, and daily scheduling was enabled. [Activation details and limits](OPERATIONS-STATUS.md) document computer availability and schedule monitoring.
 
 ## Still requiring external validation
 
 - Real Brevo inbox delivery/bounces after this release, especially the institutional domain. Provider acceptance is not delivery.
 - Representative labelled item photos, matching accuracy, sustained worker performance, and recovery across extended outages.
 - Android Chrome/installed PWA, iPhone Safari/home-screen app and a complete physical two-person return. See [PWA-AND-MOBILE.md](PWA-AND-MOBILE.md).
-- Signed Android package/Digital Asset Links; Docker image execution; high-concurrency load; independent accessibility/security review.
+- Physical Android app-link handling, Docker image execution, high-concurrency load and independent accessibility/security review. For the published signed APK and emulator results, see the [current release summary](../COMPLETION.md).
 - This upgrade's primary verified target is the portable Node deployment. The Cloudflare/Vinext deployment target was not rebuilt or deployed in this verification run.
 
 Deployment/CI results after publication are recorded separately; passing local tests alone does not prove the live service has updated.
@@ -78,7 +78,7 @@ Generic reports remain discoverable but cannot generate a score above 75 without
 
 All 14 groups in `npm run verify` passed at 03:16 UTC, including the new service-monitor tests and complete WebKit browser workflows. Chromium and WebKit passed axe checks on report detail, private claim, conversation and returned states as well as previously covered screens. The WebKit account-trigger focus issue was fixed. Both production dependency audits reported zero known advisories.
 
-The [fresh production email-failure scan](https://github.com/nikhiljadhav6869-sudo/lost-and-found/actions/runs/41960361151) passed. No new account email was sent and no real password was changed, respecting the automated-only email check preference. Provider logs were inaccessible because the browser session could not attach; actual Gmail/VIT arrival is unverified. The latest reviewed successful backup was [4 November's run](https://github.com/nikhiljadhav6869-sudo/lost-and-found/actions/runs/41793436520), within the new 36-hour limit; the schedule remained enabled. The stopped Windows AI worker was restarted.
+The [fresh production email-failure scan](https://github.com/nikhiljadhav6869-sudo/Lost_and_Found/actions/runs/41960361151) passed. No new account email was sent and no real password was changed, respecting the automated-only email check preference. Provider logs were inaccessible because the browser session could not attach; actual Gmail/VIT arrival is unverified. The latest reviewed successful backup was [4 November's run](https://github.com/nikhiljadhav6869-sudo/Lost_and_Found/actions/runs/41793436520), within the new 36-hour limit; the schedule remained enabled. The stopped Windows AI worker was restarted.
 
 The new [field evaluation tool](MATCHING-FIELD-TEST.md) was exercised using six invented reports: three lost queries and three found candidates, including an unmatched wallet and a lookalike backpack. It counted two genuine pairs and seven unrelated pairs, alerted on both genuine pairs and one unrelated pair, and ranked one of the two answerable queries first correctly. This tiny synthetic run validates the evaluation path, not real accuracy. No production weights or thresholds were changed. Consent-based field data remains required.
 

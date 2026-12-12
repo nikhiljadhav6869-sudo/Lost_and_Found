@@ -19,7 +19,7 @@ The web release is usable without a worker. It uses explainable public-detail ma
 
 On a separate trusted Node 24 host, install root dependencies and `npm ci --prefix ai-worker`, supply the remote database/private-photo environment through secrets, then run `npm run ai:worker -- --watch`. Follow [AI-MATCHING.md](AI-MATCHING.md) for pinned model versions, resource measurements and retry policy. Model downloads require outbound HTTPS. Cache files and credentials are ignored by Git.
 
-A personal computer can perform queued work while awake without buying a hosting plan. Availability depends on that computer. Continuous processing needs suitable infrastructure; the current 512 MB web instance is below the observed 661 MB worker footprint. The Windows worker was activated separately on 29 October 2026; see [verified operations status](OPERATIONS-STATUS.md).
+Production uses the scheduled GitHub cloud worker. The Windows task was disabled after the move to GitHub. Use the separate-host instructions above only when setting up an alternative worker. See [verified operations status](OPERATIONS-STATUS.md).
 
 ## Backups and maintenance
 
@@ -39,4 +39,4 @@ The Dockerfile uses Node 24, an unprivileged runtime user and a local health che
 
 ## Mobile delivery
 
-The existing HTTPS install link remains the public entry point. A browser requires user confirmation to install. The Android directory pins packaging tools but contains no signed APK or generated final Android project. Follow [android/README.md](../android/README.md) and complete physical-device checks before offering an APK download.
+Share the [signed Android APK](https://lost-and-found-yzfl.onrender.com/download/android) or the [installation guide and QR code](https://lost-and-found-yzfl.onrender.com/downloads/install.html). On iPhone, open the guide in Safari and choose **Share → Add to Home Screen**. The [signed file and checksum](../public/downloads/) are in the repository. Follow the [Android release instructions](../android/README.md) when building and signing an update.

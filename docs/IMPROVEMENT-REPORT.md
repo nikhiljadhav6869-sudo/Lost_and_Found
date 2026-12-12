@@ -2,6 +2,8 @@
 
 This upgrade extends the existing React, Node, Better Auth, Turso/libSQL and private Supabase application. It preserves the visual identity, accounts, reports, private claims and two-person return workflow. New migrations are additive. No production records were deleted or relabelled.
 
+The table records the October release. See the [current completion summary](../COMPLETION.md) for Android distribution and cloud processing.
+
 ## Eight-problem status
 
 | Original problem | Root cause | Implemented solution | Main files | Verification | Current status |
@@ -23,9 +25,9 @@ AI runs outside the web server. The ordinary app continues working when the work
 
 ## Remaining external and validation work
 
-- Keep the activated Windows worker computer awake and signed in for AI availability. Continuous availability would require another capable host; the measured worker does not fit the existing 512 MB web instance.
+- Monitor the scheduled cloud worker in GitHub Actions. The former Windows task is disabled.
 - Monitor the activated daily private backup schedule and storage capacity. See [operations activation evidence](OPERATIONS-STATUS.md).
-- Test actual Android/iPhone installation and the complete two-person process; a signed Android package needs SDK tools, a private signing key and a verified Digital Asset Links association.
+- Test actual Android/iPhone installation and the complete two-person process with the [published installation guide](https://lost-and-found-yzfl.onrender.com/downloads/install.html).
 - Validate matching on a labelled collection of real item photos, assess false positives, and load-test intended traffic. The small smoke benchmark establishes working inference, not accuracy.
 - Verify provider inbox delivery/bounces and notification settings. Email retry is bounded in-process; a durable email queue and dedicated external alerts remain future work.
 - Free hosting can still sleep and has quotas. No paid resources or artificial keep-alive requests were created.

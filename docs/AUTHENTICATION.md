@@ -2,6 +2,12 @@
 
 Visitors can browse real and demo listings without an account. Reporting, saving, private claims, messages, feedback and AI search require a session.
 
+## Production sign-in
+
+The deployed service uses a six-digit email code for both registration and sign-in. Each code expires after five minutes. See [email access and session renewal](EMAIL-AND-PRODUCT-REPORTING.md) for resend limits and persistent login.
+
+## Password-mode deployments
+
 Better Auth handles password hashing and sessions. Passwords are 12–128 characters. Production email configuration requires both the provider key and sender; partial configuration fails closed. Registration directs users to verification. The verification link expires after one hour, redirects back to a clear sign-in message, and does not silently log the recipient in. Reset links expire after 30 minutes, are single-use, and password reset revokes old sessions.
 
 The UI provides resend links, a 60-second resend cooldown, spam/quarantine guidance, expired-link messages, and retry when account capability loading fails. Public browsing remains possible while waiting. Provider acceptance does not guarantee inbox delivery, especially with institutional mail filtering.

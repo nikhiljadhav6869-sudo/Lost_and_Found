@@ -1,4 +1,6 @@
-# AI worker on Windows
+# Optional AI worker on Windows
+
+Production uses [scheduled GitHub processing](OPERATIONS-STATUS.md). This guide applies to the legacy Windows task and optional local installations.
 
 This option runs the existing CPU models on a trusted Windows computer without purchasing a worker server. The public web app remains hosted on Render. AI jobs run only while this computer is awake and the configured Windows user is signed in. Signing out, shutdown, sleep, or the default Task Scheduler battery conditions can pause AI processing. Ordinary report matching remains available. This is not an always-on hosting service.
 
@@ -16,7 +18,7 @@ The later 5 November investigation remains unresolved: scheduled launches exited
 
 The task's stop-on-idle-end setting was also explicitly disabled so user activity does not request stopping background processing. Battery permission and wake behavior remain separate settings. This change is a recovery safeguard, not proof of the cause of the earlier exits.
 
-Recovery was subsequently verified on 5 November at 16:39 UTC (22:09 India time): the scheduled task was running, startup had reached the supervisor, and fresh batches continued from 16:18 through 16:39 UTC. The [live monitor run](https://github.com/nikhiljadhav6869-sudo/lost-and-found/actions/runs/42066537683) passed service, worker, backup-freshness and email-failure checks without an alert. [Incident #3](https://github.com/nikhiljadhav6869-sudo/lost-and-found/issues/3) was closed after these checks. The earlier termination cause remains unconfirmed; periodic recovery and monitoring stay enabled, and the computer must remain awake and signed in.
+Recovery was subsequently verified on 5 November at 16:39 UTC (22:09 India time): the scheduled task was running, startup had reached the supervisor, and fresh batches continued from 16:18 through 16:39 UTC. The [live monitor run](https://github.com/nikhiljadhav6869-sudo/Lost_and_Found/actions/runs/42066537683) passed service, worker, backup-freshness and email-failure checks without an alert. [Incident #3](https://github.com/nikhiljadhav6869-sudo/Lost_and_Found/issues/3) was closed after these checks. The earlier termination cause remains unconfirmed; periodic recovery and monitoring stay enabled, and the computer must remain awake and signed in.
 
 `scripts/windows-worker.ps1 -Action Configure` accepts one JSON object on **standard input**, containing exactly these string keys:
 

@@ -2,7 +2,9 @@
 
 A full-stack community lost-and-found application, with a responsive teal/navy/coral interface, persistent SQLite records and images, private ownership claims, explainable matches, and mutually confirmed returns.
 
-**[Open the public app](https://lost-and-found-yzfl.onrender.com/)**. Create an account and verify your email to report an item or contact its finder. On a phone, use the app's **Install app** instructions to add it to your home screen. An internet connection is required.
+**[Open the public app](https://lost-and-found-yzfl.onrender.com/)**. To report an item or contact its finder, enter your email address and the six-digit code sent to your inbox. On a phone, open **Install app** for installation instructions.
+
+[GitHub repository](https://github.com/nikhiljadhav6869-sudo/Lost_and_Found)
 
 ## Download, install and share
 
@@ -200,4 +202,8 @@ Apply each migration once. The portable runner tracks migrations itself. Never e
 
 ## Operational limitations
 
-Email verification and self-service password reset use a configured Brevo sender; without both mail settings, these email features remain unavailable. Optional image/semantic inference is implemented in a separate worker but is not automatically deployed with the web service. No external location service, push notifications, match emails or malware scanning is configured. Messaging uses polling. Photos receive structural validation and metadata stripping, not server-side visual decoding; the browser performs actual decoding/re-encoding. Animated WebP is rejected. The maintenance command previews or removes unattached uploads older than seven days and rate-limit records older than one day. The new guarded daily operations workflow adds encrypted private backup upload and retention before cleanup; its private bucket, repository secrets, and enable variable were configured on 29 October 2026, after a successful remote backup and restore drill. Either participant can cancel an approved arrangement before both confirmations, including while blocked or moderated. Its conversation remains in history and other pending claims survive. Completed returns cannot be cancelled. Inference now runs in leased background jobs; retrieval is limited to the most recent 1,000 eligible reports. Larger deployments need a vector index, and durable mail delivery remains separate work. Content filtering is advisory and cannot detect every private detail. These limits are explicit rather than disguised as working integrations.
+Production email sign-in requires a configured Brevo sender. See [email access](docs/EMAIL-AND-PRODUCT-REPORTING.md) for code expiry and session renewal. Messaging uses polling. Users can opt in to push notifications. The location button uses device coordinates with permission and supports manual entry.
+
+Photos receive structural validation and metadata stripping. The browser decodes and re-encodes them. Animated WebP uploads are rejected. Content filtering can miss private details. Encrypted backups, restore checks and cleanup run through the [scheduled maintenance workflow](docs/OPERATIONS-STATUS.md).
+
+AI search runs in a separate scheduled worker and retrieves up to 1,000 eligible reports. Larger deployments need a retrieval strategy for older reports. Email retries run in-process. Match emails and malware scanning are outside the current feature set.
