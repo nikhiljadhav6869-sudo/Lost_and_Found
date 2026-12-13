@@ -54,7 +54,7 @@
     "embla-carousel-react": "^8.6.0",
     "input-otp": "^1.4.2",
     "lucide-react": "^1.31.0",
-    "next": "16.4.3",
+    "next": "16.4.6",
     "next-themes": "^0.4.6",
     "qrcode": "^1.5.4",
     "radix-ui": "^1.6.7",
@@ -85,7 +85,7 @@
     "drizzle-kit": "0.31.10",
     "esbuild": "0.28.1",
     "eslint": "9.39.4",
-    "eslint-config-next": "16.4.3",
+    "eslint-config-next": "16.4.6",
     "json-rpc-2.0": "1.7.1",
     "raw-body": "3.0.2",
     "react-server-dom-webpack": "19.2.6",
@@ -101,7 +101,7 @@
     "miniflare": {
       "sharp": "0.35.5"
     },
-    "ws": "8.21.0",
+    "ws": "8.23.2",
     "@esbuild-kit/core-utils": {
       "esbuild": "0.25.12"
     }

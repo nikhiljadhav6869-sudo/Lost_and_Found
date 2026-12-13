@@ -11,6 +11,9 @@
     "sharp": "0.35.5"
   },
   "overrides": {
+    "onnxruntime-node": {
+      "tar": "8.1.8"
+    },
     "sharp": "0.35.5"
   }
 }
