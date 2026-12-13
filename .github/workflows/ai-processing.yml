@@ -26,6 +26,9 @@ jobs:
             ai-worker/package-lock.json
       - run: npm ci --include=dev
       - run: npm ci --prefix ai-worker
+        env:
+          # Both models use the bundled CPU runtime.
+          ONNXRUNTIME_NODE_INSTALL_CUDA: 'skip'
       - uses: actions/cache@v4
         with:
           path: ai-worker/.cache

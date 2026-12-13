@@ -18,7 +18,9 @@ Model references: [MiniLM](https://huggingface.co/Xenova/all-MiniLM-L6-v2), [CLI
 
 Additive database migrations create durable report/search jobs and embeddings. Public-field/photo edits increment a report revision and invalidate earlier results. Workers acquire atomic leases; completion is conditional on the same revision and lease. Old results cannot overwrite an edit. Failures retain a fixed error code and retry up to three times with backoff. A failed worker lease becomes available after 15 minutes.
 
-The CLI processes a bounded batch or runs continuously:
+Both models use the CPU runtime bundled with ONNX. On Linux x64, run `ONNXRUNTIME_NODE_INSTALL_CUDA=skip npm ci --prefix ai-worker` for the installation step below. This matches both GitHub workflows and avoids the optional GPU download, whose installer expects the older tar stream API.
+
+The CLI processes a bounded batch or runs continuously.
 
 ```text
 npm ci --prefix ai-worker
