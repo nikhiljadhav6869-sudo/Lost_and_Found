@@ -92,9 +92,9 @@ An internet connection is required for accounts, reports, photos and messages. T
 
 ### Public policies and college operations
 
-The deployment publishes [Privacy](public/legal/privacy.html), [Terms](public/legal/terms.html) and [Data retention](public/legal/retention.html) pages. Their retention statements match the current maintenance and encrypted-backup configuration. They are operational templates, not legal advice: a college or public authority must obtain legal/privacy review, name its responsible organisation and replace the temporary contact before public launch.
+Lost & Found runs as an independent public demo. Demo mode shows sample listings. Public community reports are real submissions and can be viewed by anyone. See the [privacy notice](public/legal/privacy.html), [terms of use](public/legal/terms.html) and [data retention policy](public/legal/retention.html) for the project contact and deletion options.
 
-Staff should use the [College staff operations guide](docs/COLLEGE-STAFF-GUIDE.md) together with [maintenance](docs/MAINTENANCE.md) and [security](docs/SECURITY.md) guidance.
+For a future college pilot, agree on the institution’s contacts, custody procedures and retention requirements before publishing institution-specific policies. See the [college staff operations guide](docs/COLLEGE-STAFF-GUIDE.md), [maintenance](docs/MAINTENANCE.md) and [security](docs/SECURITY.md) guidance.
 
 ### Persistent data and configuration
 
