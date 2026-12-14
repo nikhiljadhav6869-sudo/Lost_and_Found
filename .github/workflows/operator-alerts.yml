@@ -77,7 +77,10 @@ jobs:
               'At least three account emails failed after retry handling within the last 24 hours. Review the private email provider logs.';
             await github.rest.issues.create({owner,repo,title,assignees:[owner],body:text+'\n\n[Workflow run](https://github.com/'+owner+'/'+repo+'/actions/runs/'+run+'). Close this issue after review.'});
   service:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'workflow_run' && inputs.mode != 'email-drill'
+    if: >-
+      github.ref == 'refs/heads/main' && inputs.mode != 'email-drill' &&
+      (github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.display_title != 'Backup notification drill'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -97,9 +100,42 @@ jobs:
         run: node scripts/service-health.mjs
         env:
           GITHUB_TOKEN: ${{ github.token }}
-  service-notify:
+  recover-worker:
     needs: service
-    if: always() && (needs.service.result == 'failure' || needs.service.outputs.attention == 'true')
+    if: vars.CLOUD_AI_ENABLED == 'true' && contains(needs.service.outputs.problems, 'worker-offline')
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ai-processing.yml
+    secrets:
+      TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+      TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+      SUPABASE_STORAGE_BUCKET: ${{ secrets.SUPABASE_STORAGE_BUCKET }}
+      VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
+      VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+      VAPID_SUBJECT: ${{ secrets.VAPID_SUBJECT }}
+  verify-recovery:
+    needs: recover-worker
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          node --input-type=module -e "import {checkPublicService} from './scripts/service-health.mjs'; if (!(await checkPublicService()).worker) process.exitCode = 1;"
+  service-notify:
+    needs: [service, verify-recovery]
+    if: >-
+      always() && (needs.service.result == 'failure' ||
+      (needs.service.outputs.attention == 'true' &&
+      (needs.service.outputs.problems != 'worker-offline' || needs.verify-recovery.result != 'success')))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -112,6 +148,7 @@ jobs:
         env:
           HEALTH_RESULT: ${{ needs.service.result }}
           HEALTH_PROBLEMS: ${{ needs.service.outputs.problems }}
+          RECOVERED: ${{ needs.verify-recovery.result }}
         with:
           script: |
             const {owner,repo}=context.repo;
@@ -124,6 +161,7 @@ jobs:
             };
             const open=await github.paginate(github.rest.issues.listForRepo,{owner,repo,state:'open',creator:'github-actions[bot]',per_page:100});
             for(const kind of kinds){
+              if(kind==='worker-offline' && process.env.RECOVERED==='success')continue;
               const detail=descriptions[kind];if(!detail)throw Error('Unknown health result');
               const title='[Operator alert] '+detail[0];
               if(open.some(issue=>!issue.pull_request&&issue.title===title))continue;

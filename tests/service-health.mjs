@@ -20,8 +20,15 @@ assert.equal(calls,3);
 assert.deepEqual(await checkPublicService(async()=>Response.json({unexpected:true}),async()=>{}),{app:false,worker:null});
 assert.equal(await checkBackup('test-only',async(url,options)=>{
   assert.equal(new URL(url).hostname,'api.github.com');assert.equal(options.redirect,'error');
+  assert.equal(new URL(url).pathname,'/repos/'+(process.env.GITHUB_REPOSITORY || 'nikhiljadhav6869-sudo/Lost_and_Found')+'/actions/workflows/operations.yml/runs');
   return Response.json({workflow_runs:[run]});
 },now),true);
+assert.equal(await checkBackup('test-only',async(url)=>{
+  assert.equal(new URL(url).pathname,'/repos/example/renamed/actions/workflows/operations.yml/runs');
+  return Response.json({workflow_runs:[run]});
+},now,'example/renamed'),true);
+await assert.rejects(checkBackup('test-only',async()=>assert.fail(),now,'example/..'),/Invalid repository/);
+await assert.rejects(checkBackup('test-only',async()=>new Response(null,{status:301})),/could not be checked/);
 await assert.rejects(checkBackup('',async()=>{throw Error('must not fetch');}));
 await assert.rejects(checkBackup('test-only',async()=>new Response('private provider detail',{status:403})),/Backup history could not be checked/);
 console.log('PASS service retries, unavailable-worker distinction, backup expiry and sanitized monitor failure');

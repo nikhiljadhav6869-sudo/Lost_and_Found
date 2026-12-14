@@ -2,7 +2,8 @@ import {appendFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 
 const appOrigin='https://lost-and-found-yzfl.onrender.com';
-const repository='nikhiljadhav6869-sudo/lost-and-found';
+// The Actions context follows repository renames. Never forward the token to a redirect.
+const repository=process.env.GITHUB_REPOSITORY || 'nikhiljadhav6869-sudo/Lost_and_Found';
 const backupMaximumAge=36*60*60*1000;
 
 export function backupIsCurrent(runs, now=Date.now()) {
@@ -28,9 +29,10 @@ export async function checkPublicService(fetcher=fetch, pause=ms=>new Promise(re
   return {app,worker};
 }
 
-export async function checkBackup(token, fetcher=fetch, now=Date.now()) {
+export async function checkBackup(token, fetcher=fetch, now=Date.now(), repo=repository) {
   if(!token) throw Error('Backup history access is unavailable.');
-  const response=await fetcher('https://api.github.com/repos/'+repository+'/actions/workflows/operations.yml/runs?branch=main&status=success&per_page=30',{
+  if (!/^[a-zA-Z0-9-]+\/[a-zA-Z0-9_.-]+$/.test(repo) || ['.', '..'].includes(repo.split('/')[1])) throw Error('Invalid repository name.');
+  const response=await fetcher('https://api.github.com/repos/'+repo+'/actions/workflows/operations.yml/runs?branch=main&status=success&per_page=30',{
     redirect:'error',signal:AbortSignal.timeout(20000),
     headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},
   });

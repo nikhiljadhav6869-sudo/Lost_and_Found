@@ -1,6 +1,16 @@
 name: Cloud AI processing
 on:
   workflow_dispatch:
+  workflow_call:
+    secrets:
+      TURSO_DATABASE_URL: {required: true}
+      TURSO_AUTH_TOKEN: {required: true}
+      SUPABASE_URL: {required: true}
+      SUPABASE_SECRET_KEY: {required: true}
+      SUPABASE_STORAGE_BUCKET: {required: true}
+      VAPID_PUBLIC_KEY: {required: false}
+      VAPID_PRIVATE_KEY: {required: false}
+      VAPID_SUBJECT: {required: false}
   schedule:
     - cron: '2-57/5 * * * *'
 permissions:
@@ -10,7 +20,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   process:
-    if: github.event_name == 'workflow_dispatch' || vars.CLOUD_AI_ENABLED == 'true'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.CLOUD_AI_ENABLED == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
