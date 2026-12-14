@@ -1,5 +1,6 @@
 import {isolate} from './environment.mjs';
 import './report-drafts.mjs';
+import './public-files.mjs';
 isolate('base');
 import {build} from 'esbuild';
 import path from 'node:path';

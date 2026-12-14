@@ -21,6 +21,19 @@
 # misc
 .DS_Store
 *.pem
+*.pfx
+*.key
+*.sqlite*
+*.db
+*.db-wal
+*.db-shm
+*.log
+*.clixml
+*.dpapi
+*.har
+*.env
+**/credentials.json
+**/secrets.json
 
 # debug
 npm-debug.log*
