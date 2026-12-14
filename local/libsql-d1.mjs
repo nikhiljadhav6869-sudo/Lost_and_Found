@@ -39,7 +39,11 @@ export function createLibsqlD1(client) {
 
 export async function migrateLibsql(client, migrations) {
   await client.execute('CREATE TABLE IF NOT EXISTS local_migrations(name TEXT PRIMARY KEY)');
+  // An up-to-date worker needs one read, not a remote write transaction per file.
+  // Keep the in-transaction check for migrations another instance might apply.
+  const installed = new Set((await client.execute('SELECT name FROM local_migrations')).rows.map(row => row.name));
   for (const migration of migrations) {
+    if (installed.has(migration.name)) continue;
     const transaction = await client.transaction('write');
     try {
       const applied = await transaction.execute({ sql: 'SELECT name FROM local_migrations WHERE name=?', args: [migration.name] });

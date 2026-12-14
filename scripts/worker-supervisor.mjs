@@ -15,6 +15,7 @@ export function checkedWorkerConfig(config) {
 export function safeWorkerEvent(line) {
   try {
     const event = JSON.parse(line);
+    if (event.event === 'batch_retry' && [5,10].includes(event.delaySeconds)) return {event:'batch_retry',delaySeconds:event.delaySeconds};
     if (event.event === 'worker_batch' && ['reports','searches'].every(key => Number.isSafeInteger(event[key]) && event[key] >= 0 && event[key] <= 100)) return {event:'worker_batch',reports:event.reports,searches:event.searches};
   } catch {}
   return null;

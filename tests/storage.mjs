@@ -17,6 +17,10 @@ const client=createClient({url:'file::memory:'});const db=createLibsqlD1(client)
 try{
   const migrations=fs.readdirSync('drizzle').filter(x=>x.endsWith('.sql')).sort().map(name=>({name,sql:fs.readFileSync(path.join('drizzle',name),'utf8')}));
   await migrateLibsql(client,migrations);await migrateLibsql(client,migrations);
+  await migrateLibsql({
+    execute: sql => client.execute(sql),
+    transaction: () => assert.fail('Current schema must not acquire a write transaction')
+  },migrations);
   assert.equal((await db.prepare('SELECT count(*) AS n FROM local_migrations').first()).n,migrations.length);
   await assert.rejects(()=>db.prepare('INSERT INTO claims(id,reportId,claimant,evidence,created) VALUES(?,?,?,?,?)').bind('invalid','missing','user','evidence',0).run());
   await db.prepare('INSERT INTO limits(key,count) VALUES(?,?)').bind('test',1).run();

@@ -87,7 +87,11 @@ export async function processSearchJobs(encode: Encoder, count = 5) {
     }
     return processed;
 }
-export async function workerHeartbeat() { await recordOperation('worker', 'ok'); }
+export async function workerHeartbeat() {
+    // A missing heartbeat must fail the batch so the supervisor can recover.
+    await db().prepare("INSERT INTO operations(id,kind,status,created) VALUES(?,'worker','ok',?)")
+        .bind(crypto.randomUUID(),Date.now()).run();
+}
 
 export async function processPhotoSuggestions(analyse:(image:Uint8Array)=>Promise<unknown>,count=5){
  let processed=0;

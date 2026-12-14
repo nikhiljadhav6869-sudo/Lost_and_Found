@@ -4,21 +4,19 @@ import { build } from 'esbuild';
 import { embed } from '../ai-worker/models.mjs';
 import {suggestPhoto} from '../ai-worker/photo-suggestions.mjs';
 import {processPushJobs} from '../local/push.mjs';
+import {runWorker} from './worker-loop.mjs';
 await build({ entryPoints:['lib/ai-jobs.ts'], outfile:'.sites-runtime/ai-jobs.mjs', bundle:true, platform:'node', format:'esm', target:'node24', packages:'external', alias:{'cloudflare:workers':path.resolve('local/storage.mjs')} });
 const {processEmbeddingJobs,processSearchJobs,processPhotoSuggestions,workerHeartbeat} = await import('../.sites-runtime/ai-jobs.mjs');
+const watching = process.argv.includes('--watch');
 let stopping = false;
-let lastHeartbeat = 0;
 process.on('SIGTERM',()=>{stopping=true;}); process.on('SIGINT',()=>{stopping=true;});
-do {
-    // Five-minute heartbeats fit the fifteen-minute availability window without
-    // adding thousands of operational records per day on the free database.
-    if (Date.now() - lastHeartbeat >= 300000) {
-        await workerHeartbeat();
-        lastHeartbeat = Date.now();
-    }
-    const photos=await processPhotoSuggestions(suggestPhoto,5),reports=await processEmbeddingJobs(embed,10), searches=await processSearchJobs(embed,5);
+await runWorker({
+  watching, stopped:()=>stopping, heartbeat:workerHeartbeat,
+  log:event=>console.log(JSON.stringify(event)),
+  async batch() {
+    // Give interactive searches a turn before processing the report backlog.
+    const searches=await processSearchJobs(embed,5), photos=await processPhotoSuggestions(suggestPhoto,5), reports=await processEmbeddingJobs(embed,10);
     const notifications=await processPushJobs(30);
-    console.log(JSON.stringify({event:'worker_batch',photos,reports,searches,notifications}));
-    if (!process.argv.includes('--watch') || stopping) break;
-    await new Promise(resolve=>setTimeout(resolve,15000));
-} while (!stopping);
+    return {photos,reports,searches,notifications};
+  }
+});
