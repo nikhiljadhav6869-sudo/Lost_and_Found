@@ -22,6 +22,8 @@ process.env.ADMIN_USER_IDS=platform.id;
 const wid=(await platform.call('workspaces',{name:'College Alpha',administrator:platform.email})).id;
 const other=(await platform.call('workspaces',{name:'College Beta',administrator:outsider.email})).id;
 await platform.call('workspaces/'+wid+'/members',{email:staff.email,role:'staff'});
+const roster=(await platform.call('workspaces/'+wid)).members;
+assert.ok(roster.length>=2 && roster.every(member=>!('email' in member)));
 const invitation=(await platform.call('workspaces/'+wid+'/invite',{})).code;
 await finder.call('workspaces/join',{code:invitation});await owner.call('workspaces/join',{code:invitation});
 await finder.call('workspaces/'+wid+'/members',{email:finder.email,role:'admin'},'POST',403);

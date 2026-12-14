@@ -99,7 +99,7 @@ export default function AccountAccess({ mode, onModeChange, onAuthenticated }: P
                     email, password: values.password,
                     ...(registering ? { name: values.name, callbackURL: '/?auth=verified' } : {}),
                 });
-                if (registering && !data.token) {
+                if (registering && !data.signedIn) {
                     onModeChange('verify');
                     setMessage('Check your email to verify your account. If you already have an account, sign in or reset your password.');
                 } else {

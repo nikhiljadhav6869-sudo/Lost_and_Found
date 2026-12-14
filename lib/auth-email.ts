@@ -5,6 +5,27 @@ type MailSettings = { apiKey: string; sender: string; name: string };
 type AuthMail = { to: string; name: string; url: string; purpose: 'verify' | 'reset' };
 const deliveries = new Set<Promise<void>>();
 
+// Both addresses come from trusted server state. Never let a request supply
+// a destination, subject or arbitrary message to the transactional mail service.
+export async function requestOperatorContact(email: string, topic: 'privacy' | 'support') {
+    const settings = authMailSettings();
+    if (!settings) return false;
+    try {
+        const result = await fetch('https://api.brevo.com/v3/smtp/email', {
+            method: 'POST', redirect: 'error', signal: AbortSignal.timeout(10000),
+            headers: { 'api-key': settings.apiKey, 'content-type': 'application/json' },
+            body: JSON.stringify({
+                sender: { email: settings.sender, name: settings.name },
+                to: [{ email: settings.sender }],
+                replyTo: { email },
+                subject: topic === 'privacy' ? 'Lost & Found privacy request' : 'Lost & Found support request',
+                textContent: 'A verified user requested a reply. Reply to this message to ask how you can help. Verify the request before making any account changes. Never request a password or sign-in code.'
+            })
+        });
+        return result.ok;
+    } catch { return false; }
+}
+
 export function emailCodesRequired() {
     const config = env as unknown as Record<string, string | undefined>;
     return config.AUTH_EMAIL_CODES === 'true' || (config.AUTH_EMAIL_CODES !== 'false' && config.STORAGE_MODE === 'remote');

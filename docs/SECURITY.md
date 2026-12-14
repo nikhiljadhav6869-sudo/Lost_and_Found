@@ -1,6 +1,18 @@
 # Security review of the upgrade
 
-Preserved and tested: hashed passwords and expiring sessions; same-origin state-change checks; server validation and body limits; MIME/structure validation and image metadata stripping; owner-scoped reports and uploads; participant-only claims/messages; moderator allowlist; transactional return states; mutual sharing consent; blocking; bounded rate limits.
+## Operator accounts and scheduled checks
+
+Use separate sign-ins and unique passwords for the hosting, scheduling and email accounts. Enable two-factor authentication in each account where available. Keep recovery codes in a password manager. The app never needs the password for any of these accounts.
+
+* In cron-job.org send a plain GET to the public HTTPS path `/healthz`. Leave authentication, request bodies, custom headers and response recording off. The endpoint reports process availability only. It never needs a Render API key or app login.
+* Keep application secrets in Render environment settings and restrict collaborator access. Use GitHub Actions secrets only for values required by each job. Never put credentials in URLs, screenshots, issues, public files or build logs.
+* The production app uses email codes. Sign-in returns a boolean and sets an HttpOnly cookie. Sign-in emails can reveal the configured sender. Use a dedicated verified sender mailbox that can receive replies, separate from administrator logins. Requests from the policy pages go to that mailbox through Brevo.
+* The Render build checks public files and the browser bundle for private filenames, common key patterns and available server secrets. This is a precaution, not a complete scan of repository history or compressed archives.
+* If a credential was shared, replace it at the issuer and update every authorized consumer. Test the replacement, then revoke the old key. Rotating `BETTER_AUTH_SECRET` can require everyone to sign in again. Changing a backup password does not re-encrypt old archives. Keep the old password protected for retained backups.
+
+## Application safeguards
+
+The application checks request origins, validates uploads, removes supported image metadata and restricts claims and messages to participants. Authentication request counters use keyed fingerprints of addresses. This does not anonymize session records or hosting provider logs.
 
 New safeguards: owner-scoped private search jobs, no arbitrary image URL fetching, no private evidence in embeddings, hidden/blocked/demo filtering, revision/lease checks against stale inference, model-version checks, preference-aware idempotent alerts, generic transient-error messages and no automatic mutation retries. The worker cache contains public model weights only. Test vectors are explicit test doubles, never production predictions.
 

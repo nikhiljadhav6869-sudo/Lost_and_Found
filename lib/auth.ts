@@ -13,13 +13,15 @@ export function authCapabilities() {
 
 export function auth(origin: string) {
     const secret = (env as unknown as Record<string, string>).BETTER_AUTH_SECRET;
-    if (!secret || secret.length < 32)
+    if (!secret || secret.trim().length < 32 || secret.startsWith('replace-with-'))
         throw new Error('Account service needs BETTER_AUTH_SECRET configuration.');
     const mailEnabled = !!authMailSettings();
     const codes=emailCodesRequired();
     if(codes&&!mailEnabled)throw new Error('Email delivery must be configured before email code sign-in can be used.');
     return betterAuth({
         secret,
+        // Library diagnostics can include database parameters or recipient addresses.
+        logger: { level: 'error', log: () => console.error('{"event":"authentication_failed"}') },
         baseURL: origin,
         trustedOrigins: [origin],
         database: drizzleAdapter(getDb(), { provider: 'sqlite', schema }),

@@ -4,6 +4,9 @@ main p, main li { font-size: 1rem; }
 .eyebrow, .site-footer nav { font-size: .875rem; }
 a { color: var(--teal); text-underline-offset: .2em; }
 a[aria-current="page"] { font-weight: 700; }
+.contact { padding: 12px 18px; border: 0; border-radius: 8px; background: var(--teal); color: var(--surface); font: inherit; font-weight: 700; cursor: pointer; }
+.contact:disabled { opacity: .75; cursor: default; }
+.contact:focus-visible { outline: 3px solid var(--coral); outline-offset: 4px; }
 @media (prefers-color-scheme: dark) {
   :root { --teal: #92dac5; }
 }

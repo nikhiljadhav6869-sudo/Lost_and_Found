@@ -13,12 +13,28 @@ try{
  assert.equal((await a.call('sign-up/email',{email,password:'not-used-password'})).status,403);
  assert.equal((await a.call('sign-in/email',{email,password:'not-used-password'})).status,403);
  assert.equal((await a.call('email-otp/send-verification-otp',{email,type:'sign-in'})).status,200);const first=code();
+ const counters=(await env.DB.prepare('SELECT key FROM limits').all()).results;
+ assert.ok(counters.some(r=>r.key.startsWith('email-code:')));
+ assert.ok(counters.every(r=>!r.key.includes('192.0.2.')&&!r.key.includes(email)));
+ assert.ok(counters.every(r=>Number(r.key.split(':').at(-1))>=Math.floor(Date.now()/60000)-1440));
  assert.equal((await a.app('dashboard')).status,401);assert.equal((await env.DB.prepare('SELECT count(*) AS n FROM user').first()).n,0);
  const stored=JSON.stringify((await env.DB.prepare('SELECT value FROM verification').all()).results);assert.ok(!stored.includes(first));
  assert.equal((await a.call('email-otp/send-verification-otp',{email,type:'sign-in'})).status,429);
  assert.ok((await a.call('sign-in/email-otp',{email,otp:first==='000000'?'111111':'000000'})).status>=400);
  const verified=await a.call('sign-in/email-otp',{email,otp:first,name:'Email Code User'});assert.equal(verified.status,200);assert.ok(verified.headers.getSetCookie().some(v=>v.includes('Max-Age=31536000')));
+ assert.equal(verified.headers.get('cache-control'),'no-store');
+ assert.deepEqual(await verified.json(),{signedIn:true});
  assert.equal((await a.app('dashboard')).status,200);const me=await(await a.app('me')).json();assert.ok(me.user.emailVerified);assert.equal(me.user.name,'Email Code User');
+ const contact=(client,body)=>api.POST(new Request(origin+'/api/operator-contact',{method:'POST',headers:{origin,'content-type':'application/json',cookie:[...client.cookies].map(([k,v])=>k+'='+v).join('; ')},body:JSON.stringify(body)}));
+ assert.equal((await contact(b,{topic:'privacy'})).status,401);
+ assert.equal((await contact(a,{topic:'privacy',to:'other@example.test'})).status,400);
+ const reply=await contact(a,{topic:'privacy'});
+ assert.equal(reply.status,200);assert.deepEqual(await reply.json(),{ok:true});
+ assert.deepEqual(sent.at(-1).to,[{email:process.env.EMAIL_FROM}]);
+ assert.equal(sent.at(-1).replyTo.email,email);
+ assert.ok(!JSON.stringify(sent.at(-1)).includes(first));
+ assert.equal((await contact(a,{topic:'privacy'})).status,429);
+ assert.equal((await auth.GET(new Request(origin+'/api/auth/get-session'))).status,404);
  assert.ok((await b.call('sign-in/email-otp',{email,otp:first})).status>=400);
  // Age the stored session past its renewal interval without expiring it.
  await env.DB.prepare('UPDATE session SET expiresAt=?,updatedAt=? WHERE userId=?').bind(Date.now()+363*86400000,Date.now()-2*86400000,me.user.id).run();
@@ -32,5 +48,14 @@ try{
  await b.call('sign-out',{});await env.DB.prepare('DELETE FROM limits').run();await b.call('email-otp/send-verification-otp',{email,type:'sign-in'});const expired=code();await env.DB.prepare('UPDATE verification SET expiresAt=?').bind(Date.now()-1000).run();assert.ok((await b.call('sign-in/email-otp',{email,otp:expired})).status>=400);
  await env.DB.prepare('DELETE FROM limits').run();await b.call('email-otp/send-verification-otp',{email,type:'sign-in'});const limited=code();for(let i=0;i<5;i++)assert.ok((await b.call('sign-in/email-otp',{email,otp:limited==='000000'?'111111':'000000'})).status>=400);assert.ok((await b.call('sign-in/email-otp',{email,otp:limited})).status>=400);
  const csrf=await auth.POST(new Request(origin+'/api/auth/email-otp/send-verification-otp',{method:'POST',headers:{origin:'https://evil.example','content-type':'application/json'},body:JSON.stringify({email,type:'sign-in'})}));assert.equal(csrf.status,403);
- console.log('PASS real passwordless account creation/login, hashed OTPs, expiry, replay, attempt and resend limits, no pre-verification access, persistent sessions, logout and origin checks');
+ const malformed=await auth.POST(new Request(origin+'/api/auth/sign-in/email-otp',{method:'POST',headers:{origin,'content-type':'application/json'},body:'{"otp":"private-test-input"'}));
+ assert.equal(malformed.status,400);assert.ok(!(await malformed.text()).includes('private-test-input'));
+ const prepare=env.DB.prepare;
+ try {
+   env.DB.prepare=()=>{throw Error('private-test-database-detail');};
+   const outage=await a.call('sign-out',{});
+   assert.equal(outage.status,503);assert.equal(outage.headers.get('cache-control'),'no-store');
+   assert.ok(!(await outage.text()).includes('private-test-database-detail'));
+ } finally {env.DB.prepare=prepare;}
+ console.log('PASS real passwordless account creation/login, hashed OTPs, expiry, replay, attempt and resend limits, no pre-verification access, persistent sessions, private contact, error sanitization, logout and origin checks');
 }finally{globalThis.fetch=realFetch;}

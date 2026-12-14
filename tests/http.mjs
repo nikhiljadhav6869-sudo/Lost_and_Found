@@ -34,10 +34,25 @@ try {
     request.on('error',reject); request.end();
   });
   assert.equal(foreignOrigin,400);
+  const health = await request('/healthz');
+  assert.deepEqual(health.data, {ok:true});
+  assert.equal(health.headers.get('cache-control'),'no-store');
+  assert.equal(health.headers.get('set-cookie'),null);
+  assert.equal((await fetch(origin+'/healthz',{method:'HEAD'})).status,200);
+  assert.equal((await fetch(origin+'/healthz',{method:'POST'})).status,405);
+  console.log('PASS credential-free health check exposes only status');
   if (fs.existsSync('dist/local/index.html')) {
     const page = await request('/');
     assert.equal(page.headers.get('x-frame-options'),'SAMEORIGIN');
     assert.match(page.headers.get('content-security-policy'),/frame-ancestors 'self'/);
+    assert.match(page.headers.get('content-security-policy'),/script-src 'self'/);
+    assert.equal(page.headers.get('referrer-policy'),'no-referrer');
+    for (const name of ['privacy','terms','retention']) {
+      const legal = new TextDecoder().decode((await request('/legal/'+name+'.html')).data);
+      assert.doesNotMatch(legal,/mailto:|@gmail\.com/i);
+      assert.match(legal,/src="\/legal\/contact.js"/);
+    }
+    assert.match((await request('/legal/contact.js')).type,/javascript/);
     assert.ok(page.type.startsWith('text/html'));
     const html = new TextDecoder().decode(page.data);
     assert.ok(html.includes('Lost &amp; Found') || html.includes('Lost & Found'));
@@ -84,7 +99,11 @@ try {
     console.log('PASS HTTP manifest, install icons, service-worker update headers and offline page');
   } else console.log('SKIP HTTP static-build check: run npm run build:local to include it');
   await request('/api/dashboard', undefined, 401);
-  await request('/api/auth/sign-up/email', {name:'HTTP Tester',email:'http@integration.test',password:randomBytes(24).toString('base64url')});
+  const signup=await request('/api/auth/sign-up/email', {name:'HTTP Tester',email:'http@integration.test',password:randomBytes(24).toString('base64url')});
+  assert.deepEqual(signup.data,{signedIn:true});
+  assert.equal(signup.headers.get('cache-control'),'no-store');
+  await request('/api/auth/get-session',undefined,404);
+  await request('/api/operator-contact',{topic:'support'},403);
   assert.ok(cookie.startsWith('better-auth.session_token='));
   assert.ok((await request('/api/me')).data.user.id);
   console.log('PASS HTTP registration sets a usable cookie and enforces protected access');

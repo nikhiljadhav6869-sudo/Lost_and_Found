@@ -1,6 +1,7 @@
 import { MAX_UPLOAD_BODY_BYTES } from '../../../lib/photo-limits.mjs';
 import { env } from 'cloudflare:workers';
 import { auth, authCapabilities } from '../../../lib/auth';
+import { requestOperatorContact } from '../../../lib/auth-email';
 import { match, matchDifferences, categories, isStrongMatch, type Matchable } from '../../../lib/matching';
 import { multimodal, rankingWeights, MODEL_VERSION, cosine, vector } from '../../../lib/intelligence';
 import { featureRoute, intelligenceAvailable } from '../../../lib/features';
@@ -23,7 +24,7 @@ const now = () => Date.now();
 function fail(message: string, status = 400): never { throw Object.assign(new Error(message), { status }); }
 ;
 const notify = (u: string, body: string, link: string) => db().prepare('INSERT INTO notifications(id,userId,body,link,created) VALUES(?,?,?,?,?)').bind(id(), u, body, link, now());
-async function limit(key: string, max = 30) { const k = key + ':' + Math.floor(now() / 60000); const r = await one('INSERT INTO limits(key,count) VALUES(?,1) ON CONFLICT(key) DO UPDATE SET count=count+1 RETURNING count', k); if (r!.count > max)
+async function limit(key: string, max = 30, minutes = 1) { const k = key + ':' + Math.floor(now() / (60000 * minutes)) * minutes; const r = await one('INSERT INTO limits(key,count) VALUES(?,1) ON CONFLICT(key) DO UPDATE SET count=count+1 RETURNING count', k); if (r!.count > max)
     fail('Please slow down and try again in a minute.', 429); }
 async function current(req: Request, sessionHeaders: Headers) {
     const result = await auth(new URL(req.url).origin).api.getSession({ headers: req.headers, returnHeaders: true });
@@ -199,6 +200,16 @@ async function handle(req: Request, sessionHeaders: Headers) {
                 throw e;
             fail('Please send valid form data.');
         }
+    if (path[0] === 'operator-contact' && method === 'POST') {
+        if (!user.emailVerified) fail('Verify your email before requesting a reply.', 403);
+        const { topic } = z.object({ topic: z.enum(['privacy','support']) }).strict().parse(b);
+        await limit('contact:' + user.id, 1);
+        await limit('contact-day:' + user.id, 3, 1440);
+        await limit('contact:total', 5);
+        await limit('contact-day:total', 30, 1440);
+        if (!await requestOperatorContact(user.email, topic)) fail('Contact unavailable.', 503);
+        return { ok: true };
+    }
     if(path[0]==='product-extract'&&method==='POST'){
         fail('Automatic product extraction has been removed. Add a reference screenshot and enter the details manually.',410);
     }
@@ -464,7 +475,7 @@ catch (e) {
         status?: number;
     };
     if (!(e instanceof z.ZodError) && (!err.status || err.status>=500)) await recordOperation('api','failed',Date.now()-started);
-    return withSession(Response.json({ error: e instanceof z.ZodError ? e.issues.map(i => `${i.path.join('.')}: ${i.message}`).join('; ') : err.status ? err.message : 'Something went wrong. Please try again.' }, { status: e instanceof z.ZodError ? 400 : err.status || 500, headers: {'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'} }));
+    return withSession(Response.json({ error: e instanceof z.ZodError ? e.issues.map(i => `${i.path.join('.')}: ${i.message}`).join('; ') : err.status && err.status < 500 ? err.message : 'Something went wrong. Please try again.' }, { status: e instanceof z.ZodError ? 400 : err.status || 500, headers: {'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'} }));
 } }
 export const GET = route;
 export const POST = route;
