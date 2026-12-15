@@ -6,7 +6,7 @@ export {env} from 'cloudflare:workers';
 
 export {isStrongMatch} from '../lib/matching';
 export {maintain} from '../lib/maintenance';
-export {drainAuthEmails,sendAuthEmail,authMailSettings} from '../lib/auth-email';
+export {sendAccountCode,drainAuthEmails,sendAuthEmail,authMailSettings} from '../lib/auth-email';
 
 export {processEmbeddingJobs,processSearchJobs,processPhotoSuggestions,workerHeartbeat} from '../lib/ai-jobs';
 export {MODEL_VERSION,cosine,multimodal,publicEmbeddingText} from '../lib/intelligence';

@@ -1,3 +1,4 @@
+import { recordOperation } from '../../../../lib/operations';
 import { auth } from '../../../../lib/auth';
 import { env } from 'cloudflare:workers';
 import { boundedBody } from '../../../../lib/body';
@@ -56,6 +57,8 @@ async function accountRequest(req: Request) {
         if (response.ok && ['sign-in/email-otp','sign-in/email','sign-up/email'].includes(endpoint)) {
             const headers = new Headers();
             const cookies = response.headers.getSetCookie();
+            if(endpoint==='sign-in/email-otp' && cookies.some(c=>c.includes('session_token=')))
+                await recordOperation('email','verified');
             for (const cookie of cookies) headers.append('Set-Cookie', cookie);
             return Response.json({ signedIn: cookies.some(c => c.includes('session_token=')) }, { headers });
         }

@@ -2,7 +2,7 @@ import {isolate} from './environment.mjs';isolate('email-codes');
 Object.assign(process.env,{AUTH_EMAIL_CODES:'true',BREVO_API_KEY:'test-only-key',EMAIL_FROM:'sender@example.test'});
 import {build} from 'esbuild';import path from 'node:path';import assert from 'node:assert/strict';
 await build({entryPoints:['tests/entry.ts'],outfile:'.sites-runtime/email-codes-entry.mjs',bundle:true,platform:'node',format:'esm',target:'node24',packages:'external',alias:{'cloudflare:workers':path.resolve('local/storage.mjs')}});
-const {auth,api,env}=await import('../.sites-runtime/email-codes-entry.mjs');const realFetch=globalThis.fetch,sent=[];
+const {auth,api,env,sendAccountCode}=await import('../.sites-runtime/email-codes-entry.mjs');const realFetch=globalThis.fetch,sent=[];
 globalThis.fetch=async(url,options)=>{assert.equal(url,'https://api.brevo.com/v3/smtp/email');sent.push(JSON.parse(options.body));return Response.json({messageId:'test-message'});};
 const origin='http://localhost:3000',email='otp-user@example.test';
 let requestNumber=0;
@@ -24,6 +24,7 @@ try{
  const verified=await a.call('sign-in/email-otp',{email,otp:first,name:'Email Code User'});assert.equal(verified.status,200);assert.ok(verified.headers.getSetCookie().some(v=>v.includes('Max-Age=31536000')));
  assert.equal(verified.headers.get('cache-control'),'no-store');
  assert.deepEqual(await verified.json(),{signedIn:true});
+ assert.equal((await env.DB.prepare("SELECT count(*) n FROM operations WHERE kind='email' AND status='verified'").first()).n,1);
  assert.equal((await a.app('dashboard')).status,200);const me=await(await a.app('me')).json();assert.ok(me.user.emailVerified);assert.equal(me.user.name,'Email Code User');
  const contact=(client,body)=>api.POST(new Request(origin+'/api/operator-contact',{method:'POST',headers:{origin,'content-type':'application/json',cookie:[...client.cookies].map(([k,v])=>k+'='+v).join('; ')},body:JSON.stringify(body)}));
  assert.equal((await contact(b,{topic:'privacy'})).status,401);
@@ -57,5 +58,20 @@ try{
    assert.equal(outage.status,503);assert.equal(outage.headers.get('cache-control'),'no-store');
    assert.ok(!(await outage.text()).includes('private-test-database-detail'));
  } finally {env.DB.prepare=prepare;}
+ const attempts=[];
+ globalThis.fetch=async(_,opts)=>{attempts.push(opts.body);return new Response(null,{status:attempts.length===1?503:201});};
+ await sendAccountCode(email,'123456','login');
+ assert.equal(attempts.length,2);assert.equal(attempts[0],attempts[1]);
+ assert.equal((await env.DB.prepare("SELECT count(*) n FROM operations WHERE status='retry'").first()).n,1);
+ for(const status of [400,429,503]){
+  let calls=0;
+  globalThis.fetch=async()=>{calls++;return new Response(null,{status,headers:status===429?{'Retry-After':'90'}:{}});};
+  await assert.rejects(sendAccountCode(email,'123456','login'),/unavailable/);
+  assert.equal(calls,status===503?3:1);
+ }
+ const events=await env.DB.prepare("SELECT * FROM operations WHERE kind='email'").all();
+ assert.ok(!JSON.stringify(events).includes(email));
+ assert.equal(events.results.filter(e=>e.status==='failed').length,3);
+ console.log('PASS OTP retry bounds, provider backoff, identical codes and anonymous verification counts');
  console.log('PASS real passwordless account creation/login, hashed OTPs, expiry, replay, attempt and resend limits, no pre-verification access, persistent sessions, private contact, error sanitization, logout and origin checks');
 }finally{globalThis.fetch=realFetch;}

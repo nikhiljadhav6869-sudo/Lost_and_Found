@@ -35,21 +35,34 @@ export async function sendAccountCode(email: string, code: string, purpose: 'sig
     const settings = authMailSettings();
     if (!settings || !/^\d{6}$/.test(code)) throw new Error('Email code delivery is unavailable.');
     const started=Date.now();
-    try {
+    // Reuse the same code. Do not retry ambiguous network timeouts or permanent
+    // rejections. Keep the whole exchange inside the browser's request budget.
+    for(let attempt=0;attempt<3;attempt++){
+      try {
         const response=await fetch('https://api.brevo.com/v3/smtp/email', {
-            method:'POST',redirect:'error',signal:AbortSignal.timeout(10000),
+            method:'POST',redirect:'error',signal:AbortSignal.timeout(5000),
             headers:{'api-key':settings.apiKey,'content-type':'application/json',accept:'application/json'},
             body:JSON.stringify({sender:{email:settings.sender,name:settings.name},to:[{email}],
                 subject:purpose==='signup'?'Verify your Lost & Found account':'Your Lost & Found sign-in code',
                 textContent:`Your Lost & Found verification code is: ${code}\n\nIt expires in 5 minutes. Do not share this code.\n${purpose==='login'?'Enter this code in the app to sign in or finish creating your account. No password is needed.':'Enter it in the app to verify your email address.'}\nIf you did not request this, do not use or share the code.`,
                 tags:[purpose==='signup'?'signup-code':'login-code']})
         });
-        if(!response.ok)throw new Error('Email code delivery is unavailable. Try resending shortly.');
-        await recordOperation('email','accepted',Date.now()-started);
-    } catch {
-        await recordOperation('email','failed',Date.now()-started);
-        throw new Error('Email code delivery is unavailable. Try resending shortly.');
+        await response.body?.cancel().catch(()=>{});
+        if(response.ok){
+            await recordOperation('email','accepted',Date.now()-started);
+            return;
+        }
+        if(attempt===2 || ![429,500,502,503,504].includes(response.status))break;
+        const after=response.headers.get('retry-after');
+        const wait=after===null?500*2**attempt:
+            /^\d+$/.test(after)?1000*Number(after):Date.parse(after)-Date.now();
+        if(!Number.isFinite(wait)||wait>2000)break;
+        await recordOperation('email','retry');
+        await new Promise(resolve=>setTimeout(resolve,Math.max(500,wait)));
+      } catch {break;}
     }
+    await recordOperation('email','failed',Date.now()-started);
+    throw new Error('Email code delivery is unavailable. Try resending shortly.');
 }
 
 // Credentials are read only by server code. A partial configuration must not

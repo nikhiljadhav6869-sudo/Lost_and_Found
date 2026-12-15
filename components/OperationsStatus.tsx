@@ -12,7 +12,7 @@ export default function OperationsStatus() {
         <button className="text-button" onClick={load}>Refresh status</button>{error&&<p role="alert">{error}</p>}
         {status ? <>
             <p><strong>Storage:</strong> {status.storage==='remote'?'External database and private photo storage':'Local storage — requires a persistent disk'}</p>
-            <p><strong>Account email:</strong> {status.auth.emailVerification?'Configured; provider acceptance is not proof of inbox delivery':'Not configured'}</p>
+            <p><strong>Account email:</strong> {status.auth.emailVerification?'Configured. Accepted counts provider requests. Verified counts successful code sign-ins. Inbox delivery can differ.':'Not configured'}</p>
             <p><strong>AI worker:</strong> {status.intelligence?'Recent heartbeat received':'Offline or not configured; public-detail matching remains available'}</p>
             <p><strong>Cleanup:</strong> {status.cleanup.candidates} old unattached photos, {status.cleanup.queued} retries, {status.cleanup.expiredLimits} expired rate-limit records.</p>
             <p><strong>Accounts:</strong> {status.users.count}. <button className="text-button" disabled={busy} onClick={()=>loadUsers(0)}>View accounts</button></p>
