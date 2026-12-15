@@ -45,6 +45,14 @@ Run `npm run ai:worker -- --watch` on a separate capable host. Three failed atte
 
 ## Operator failure alerts
 
+## Storage warnings
+
+After a successful backup and restore check, the admin service status shows database export bytes, original photo bytes, and the retained encrypted archive total. These are app measurements. Check provider dashboards separately for unrelated files, billing quotas and bandwidth.
+
+The scheduled monitor opens a deduplicated, generic issue if backup input reaches 80% of the 64 MiB snapshot limit, retained archive sizes are unavailable, or photos and retained archives together reach 750 MiB. Set the optional GitHub repository variable `STORAGE_WARNING_MIB` to change the last threshold. A warning does not delete files or change retention. Review capacity and arrange a larger backup method before reaching the snapshot limit. The admin panel marks measurements over 36 hours old.
+
+## Delivery and availability
+
 The Operator alerts workflow watches unsuccessful backup and maintenance runs on main. It also checks hourly for three or more terminal account-email failures in the preceding 24 hours. Retries and provider-accepted requests are excluded. A failed monitor run raises a separate alert. These checks detect application delivery errors. They cannot detect an email that the provider accepts and the recipient's inbox later filters.
 
 An incident creates a generic GitHub issue assigned to the repository owner. While it stays open, the same incident type is suppressed. Review the linked run or the private provider logs and close the issue after investigation. Public issues contain no recipient addresses, tokens, message bodies or backup contents. GitHub inbox and email routing follow the owner's notification settings.

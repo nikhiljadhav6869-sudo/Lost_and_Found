@@ -1,5 +1,16 @@
 # Completion and verification
 
+## 15 December 2026 release checks
+
+- Use **Compare more reports** to search older entries. Tests cover 2,052 synthetic reports and automatic alert matching beyond the first 2,048. This measures coverage, not real-world accuracy.
+- Saved submissions show uploaded photo counts and resume from acknowledged photos after reconnecting. Keep the app open and signed in. The browser can evict local storage. Signing out clears this account's local queue.
+- Sign-in codes retry temporary provider responses up to twice. The admin view separates provider acceptance, retry attempts, failures, and verified sign-ins. No codes or destinations enter these counters. Retries stop if the process exits. Delivery webhooks are not configured.
+- The Windows worker detects stalled queue processing. The cloud schedule remains subject to delays. See [worker recovery](docs/LOCAL-WORKER.md) and [capacity alerts](docs/MAINTENANCE.md).
+- Build with `npm run build:local` and run `npm run test:load`. It uses synthetic data on loopback only and saves metrics under `.sites-runtime/load-results.json`. One local run completed 396 requests with zero unexpected responses. At 24 concurrent clients, 95% completed within 56 ms. This is a local read-only benchmark. Hosted latency, large uploads and simultaneous real sign-ins require separate testing.
+- The build precompresses public JavaScript and CSS. The service can still take time to wake. Use `/health` or `/healthz` for HTTP status and `/api/health` for the database check.
+
+Physical phone push, camera handoff, native-language review, a consented campus dataset and independent security and accessibility review remain open.
+
 ## Release status on 11 December 2026
 
 Android users can [download the signed APK](https://lost-and-found-yzfl.onrender.com/download/android). iPhone users can [install from Safari](https://lost-and-found-yzfl.onrender.com/?install=1). Installation and launch passed on an Android emulator. Physical-device acceptance remains open.

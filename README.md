@@ -31,7 +31,7 @@ Both lost and found forms offer **Use current location**. Location is requested 
 
 ## Production optimization update
 
-The upgrade adds clearer authentication recovery, qualitative match labels, separate demo browsing, optional real image/text inference, semantic/photo search, automatic device-local drafts, notification preferences, operational visibility and encrypted backup scheduling tools. See the [eight-problem improvement report](docs/IMPROVEMENT-REPORT.md), [test evidence](docs/TEST-REPORT.md) and [upgrade deployment guide](docs/DEPLOYMENT-UPGRADE.md). AI processing now runs through a separate scheduled cloud workflow; the former Windows worker is disabled. See the [college upgrade and release evidence](docs/COLLEGE-UPGRADE.md) for photo suggestions, college workspaces, secure collection, offline submissions and optional push. Daily private backups are enabled for 07:00 India time; see [verified operations status](docs/OPERATIONS-STATUS.md). The [signed Android APK](https://lost-and-found-yzfl.onrender.com/download/android) is available for testing on Android 7.0 and newer. Installation and launch passed on an emulator. Physical-phone validation remains outstanding.
+The upgrade adds clearer authentication recovery, qualitative match labels, separate demo browsing, optional real image/text inference, semantic/photo search, automatic device-local drafts, notification preferences, operational visibility and encrypted backup scheduling tools. See the [eight-problem improvement report](docs/IMPROVEMENT-REPORT.md), [test evidence](docs/TEST-REPORT.md) and [upgrade deployment guide](docs/DEPLOYMENT-UPGRADE.md). AI processing runs on GitHub with a Windows fallback while the configured user is signed in. See the [college upgrade and release evidence](docs/COLLEGE-UPGRADE.md) for photo suggestions, college workspaces, secure collection, offline submissions and optional push. Daily private backups are enabled for 07:00 India time; see [verified operations status](docs/OPERATIONS-STATUS.md). The [signed Android APK](https://lost-and-found-yzfl.onrender.com/download/android) is available for testing on Android 7.0 and newer. Installation and launch passed on an emulator. Physical-phone validation remains outstanding.
 
 ## Production setup update
 
@@ -139,7 +139,7 @@ Private ownership details are never included in public report responses, match i
 
 ## Matching algorithm
 
-Each open report is compared against up to 1,000 recent open reports of the opposite type, with demo and real records kept separate. The weighted score is out of 100:
+Interactive matching checks up to 2,048 recent eligible reports of the opposite type. After embedding a report, the worker checks older candidates as well. Demo and real records stay separate. The weighted score is out of 100:
 
 | Signal | Weight |
 | --- | ---: |
@@ -206,4 +206,4 @@ Production email sign-in requires a configured Brevo sender. See [email access](
 
 Photos receive structural validation and metadata stripping. The browser decodes and re-encodes them. Animated WebP uploads are rejected. Content filtering can miss private details. Encrypted backups, restore checks and cleanup run through the [scheduled maintenance workflow](docs/OPERATIONS-STATUS.md).
 
-AI search runs in a separate scheduled worker and retrieves up to 1,000 eligible reports. Larger deployments need a retrieval strategy for older reports. Email retries run in-process. Match emails and malware scanning are outside the current feature set.
+Smart search compares up to 2,048 eligible reports per request. Use **Compare more reports** to continue. Each page keeps the best 24 suggestions across the reports checked so far. Email retries run in-process. See [release checks and operating limits](COMPLETION.md) for load testing and storage alerts. Match emails and malware scanning are outside the current feature set.

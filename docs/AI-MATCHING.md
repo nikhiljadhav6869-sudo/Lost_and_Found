@@ -41,11 +41,11 @@ Cosine values are transformed with heuristic floors (text 0.2, image 0.4). A cat
 
 UI labels are High Similarity (internal rank strictly above 75), Medium (40–75), Low, or Insufficient Information. Matches need opposite report types, different owners, visible active reports, the same demo mode and no block between participants. Alerts are reserved transactionally once per pair; each owner's preference is respected. Re-enabling alerts does not replay old events.
 
-Retrieval examines the latest 1,000 eligible reports. This is bounded exact comparison, not an ANN vector index. Scale beyond that requires a proper vector index and evaluation before changing recall behavior.
+Interactive suggestions and immediate alerts check up to 2,048 recent candidates. After processing the source embedding, the worker also scans older eligible reports in batches. It keeps the strict score above 75, the 200 m rule for two map points and the unique alert reservation for each pair. Larger deployments should measure database traffic and processing time before increasing volume.
 
 ## Search, feedback and limitations
 
-Signed-in users can submit a natural-language description and/or an owned photo. Search jobs and vectors are owner-scoped and expire after 24 hours. Results exclude blocked/hidden/demo reports and indicate the latest-1,000 scope. Unattached photos follow the seven-day cleanup policy. Search requests are bounded and rate limited. No worker heartbeat means search submission is disabled with a useful fallback message.
+Signed-in users can submit a natural-language description and/or an owned photo. Search jobs and vectors are owner-scoped and expire after 24 hours. Results exclude blocked/hidden/demo reports and show how many eligible reports were compared. Each request scans batches of 128 in report ID order, stopping after 2,048 comparisons or at the first batch boundary after eight seconds. **Compare more reports** continues at the next ID and keeps the best 24 matches seen. A new search picks up any recent edits to previously checked reports. Unattached photos follow the seven-day cleanup policy. Search requests are bounded and rate limited. No worker heartbeat means search submission is disabled with a useful fallback message.
 
 Natural-language search compares semantic content; it does not reliably parse geographic distance or phrases like “yesterday” into filters. Use the explicit location/date filters. Duplicate review currently compares the owner's latest 100 active same-type reports using public text/fields; it does not merge/delete or claim image-based duplicate detection.
 

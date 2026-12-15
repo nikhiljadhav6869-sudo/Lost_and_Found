@@ -19,7 +19,7 @@ The web release is usable without a worker. It uses explainable public-detail ma
 
 On a separate trusted Node 24 host, install root dependencies and `npm ci --prefix ai-worker`, supply the remote database/private-photo environment through secrets, then run `npm run ai:worker -- --watch`. Follow [AI-MATCHING.md](AI-MATCHING.md) for pinned model versions, resource measurements and retry policy. Model downloads require outbound HTTPS. Cache files and credentials are ignored by Git.
 
-Production uses the scheduled GitHub cloud worker. The Windows task was disabled after the move to GitHub. Use the separate-host instructions above only when setting up an alternative worker. See [verified operations status](OPERATIONS-STATUS.md).
+Production uses the scheduled GitHub cloud worker. The Windows task is enabled as a fallback and should run the same revision as the cloud worker. Use the separate-host instructions above only when setting up an alternative worker. See [verified operations status](OPERATIONS-STATUS.md).
 
 ## Backups and maintenance
 

@@ -25,11 +25,11 @@ AI runs outside the web server. The ordinary app continues working when the work
 
 ## Remaining external and validation work
 
-- Monitor the scheduled cloud worker in GitHub Actions. The former Windows task is disabled.
+- Monitor the scheduled cloud worker in GitHub Actions. The Windows fallback is enabled while the configured user is signed in.
 - Monitor the activated daily private backup schedule and storage capacity. See [operations activation evidence](OPERATIONS-STATUS.md).
 - Test actual Android/iPhone installation and the complete two-person process with the [published installation guide](https://lost-and-found-yzfl.onrender.com/downloads/install.html).
 - Validate matching on a labelled collection of real item photos, assess false positives, and load-test intended traffic. The small smoke benchmark establishes working inference, not accuracy.
-- Verify provider inbox delivery/bounces and notification settings. Email retry is bounded in-process; a durable email queue and dedicated external alerts remain future work.
+- Two inboxes received login codes. Verify physical phone notifications and review any bounces in the provider dashboard. Retry attempts are bounded and run in-process.
 - Free hosting can still sleep and has quotas. No paid resources or artificial keep-alive requests were created.
 
 See [test evidence](TEST-REPORT.md), [deployment upgrade](DEPLOYMENT-UPGRADE.md), [AI architecture](AI-MATCHING.md), [authentication](AUTHENTICATION.md), [mobile checklist](PWA-AND-MOBILE.md), [security](SECURITY.md) and [operations](MAINTENANCE.md). Source readiness, live deployment and physical-device acceptance are separate checkpoints.
