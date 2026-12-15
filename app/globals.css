@@ -74,3 +74,4 @@
 
 .product-reference{margin:16px 0}.product-reference-fields{display:grid;gap:12px;border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:12px}.product-reference-fields .button{white-space:normal;height:auto;min-height:44px}.reference-label{display:block;font-size:13px;font-weight:600;color:var(--ink);padding:6px 0}.product-reference-fields input{min-width:0;width:100%;box-sizing:border-box}
 .footer-links{display:flex;align-items:center;gap:14px;margin-left:auto}.footer-links a{font-size:10px;color:var(--teal);font-weight:650;text-decoration:none}.footer-links a:hover{text-decoration:underline}@media(max-width:680px){.footer-links{width:100%;margin-left:0}}
+.push-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.push-actions button{min-height:44px;white-space:normal}

@@ -1,13 +1,22 @@
-# Operations status — 11 December 2026
+# Operations status
+
+## 15 December 2026
+
+- [Cloud processing](https://github.com/nikhiljadhav6869-sudo/Lost_and_Found/actions/runs/49536091451) completed successfully. When the service monitor detects a stale worker, it can run the cloud job and check availability again. Other service problems still generate alerts.
+- The [Windows worker](LOCAL-WORKER.md) is enabled as a fallback. It completed repeated queue checks after a restart. Windows now checks for a stopped task every five minutes while the user is signed in. Battery operation is enabled and wake timers are off. Cloud schedules can be delayed and the PC can be offline.
+- The [14 December backup](https://github.com/nikhiljadhav6869-sudo/Lost_and_Found/actions/runs/49327472865) passed its restore check. GitHub's filtered results omitted this run during a later check. The monitor now reads the most recent 100 runs of the backup workflow and checks branch, success, drill status and the 36-hour limit locally.
+- The tester confirmed receipt of sign-in email in both test inboxes. To verify push delivery on a phone, sign in and open **Notifications → Enable on this device**. Allow notifications, then tap **Send test notification**. Confirm the alert appears on the phone. Provider acceptance alone cannot confirm display. The test uses a generic message, expires after 60 seconds and is limited to two sends per account per minute.
+
+## 11 December 2026 snapshot
 
 GitHub Actions runs production AI jobs and daily private backups. Both schedules completed successfully on 11 December 2026.
 
-## Current cloud activation
+### Cloud activation at that time
 
 - `CLOUD_AI_ENABLED=true` is enabled for the cloud workflow, with a nominal five-minute schedule. Jobs are bounded and schedules may be delayed; no continuous availability or instant inference is promised.
 - [Manual cloud inference](https://github.com/nikhiljadhav6869-sudo/Lost_and_Found/actions/runs/43399004772) processed a private photo suggestion and search using the real pinned models. The search returned 384-dimensional text and 512-dimensional image vectors. Both test jobs reached ready on their first attempt; verification took about 84 seconds including queue/startup. Only the two generated jobs were removed afterward; the source photo was unchanged.
 - The [scheduled AI run](https://github.com/nikhiljadhav6869-sudo/Lost_and_Found/actions/runs/48709150957) on 11 December installed both sets of dependencies and completed the batch-processing step. The earlier manual run above records inference on actual jobs.
-- The legacy Windows task `LostFound-AI-Worker-515272C83715` is **disabled**. Cloud processing and backups run on GitHub without the personal computer remaining awake.
+- The Windows task was disabled at that time. Cloud processing and backups run on GitHub without the personal computer remaining awake.
 - In November, the [scheduled backup](https://github.com/nikhiljadhav6869-sudo/Lost_and_Found/actions/runs/43391266889) and [manual restore confirmation](https://github.com/nikhiljadhav6869-sudo/Lost_and_Found/actions/runs/43398674783) passed with **32 tables and two photos**. The old workflow/schema mismatch is resolved by deploying the matching backup code. `OPERATIONS_ENABLED=true` remains set; target 07:00 India time, subject to schedule delays.
 - On 11 December the [scheduled backup](https://github.com/nikhiljadhav6869-sudo/Lost_and_Found/actions/runs/48826877043) completed the backup, restore check and maintenance step.
 - Push keys are protected in Render and GitHub. Automated transport/queue tests passed; receipt on a real opted-in phone is still unverified.

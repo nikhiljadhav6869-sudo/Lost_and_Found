@@ -1,6 +1,16 @@
 import * as webpush from 'web-push';
 import {DB} from './storage.mjs';
 const configured=()=>process.env.VAPID_PUBLIC_KEY&&process.env.VAPID_PRIVATE_KEY&&process.env.VAPID_SUBJECT;
+const pushOptions=()=>({TTL:3600,timeout:10000,vapidDetails:{subject:process.env.VAPID_SUBJECT,publicKey:process.env.VAPID_PUBLIC_KEY,privateKey:process.env.VAPID_PRIVATE_KEY}});
+export async function sendTestPush(subscription, send=webpush.sendNotification) {
+ if(!configured())return 'unavailable';
+ try {
+  await send(subscription,JSON.stringify({test:true,tag:'lost-found-test'}),{...pushOptions(),TTL:60});
+  return 'accepted';
+ } catch(error) {
+  return [404,410].includes(error?.statusCode)?'expired':'unavailable';
+ }
+}
 export async function processPushJobs(count=10,send=webpush.sendNotification){
  if(!configured())return 0;
  let sent=0;
@@ -13,7 +23,7 @@ export async function processPushJobs(count=10,send=webpush.sendNotification){
   const prefs=await DB.prepare('SELECT pushMatches,pushClaims FROM preferences WHERE userId=?').bind(row.userId).first();if(row.body.startsWith('Strong match')?prefs?.pushMatches===0:prefs?.pushClaims===0){await finish('skipped');continue;}
   // Generic payload avoids disclosing report titles or private claim details on lock screens.
   try{
-   await send({endpoint:row.endpoint,keys:{p256dh:row.p256dh,auth:row.auth}},JSON.stringify({title:'Lost & Found',body:'You have a new update. Open the app to view it.',tag:job.notificationId,url:'/'}),{TTL:3600,timeout:10000,vapidDetails:{subject:process.env.VAPID_SUBJECT,publicKey:process.env.VAPID_PUBLIC_KEY,privateKey:process.env.VAPID_PRIVATE_KEY}});
+   await send({endpoint:row.endpoint,keys:{p256dh:row.p256dh,auth:row.auth}},JSON.stringify({title:'Lost & Found',body:'You have a new update. Open the app to view it.',tag:job.notificationId,url:'/'}),pushOptions());
    await finish('sent');sent++;
   }catch(error){if([404,410].includes(error.statusCode))await DB.prepare('DELETE FROM push_subscriptions WHERE id=?').bind(row.id).run();else await DB.prepare("UPDATE push_deliveries SET state='failed',available=?,lease=NULL WHERE notificationId=? AND subscriptionId=? AND lease=?").bind(time+60000*2**job.attempts,job.notificationId,job.subscriptionId,lease).run();}
  }

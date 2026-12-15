@@ -30,6 +30,9 @@ export const messages:Record<string,[string,string]>={
  'Electronics':['इलेक्ट्रॉनिक्स','इलेक्ट्रॉनिक्स'],'Wallets':['बटुए','पाकिटे'],'Bags':['बैग','बॅगा'],'Keys':['चाबियाँ','चाव्या'],'Documents':['दस्तावेज़','कागदपत्रे'],'Clothing':['कपड़े','कपडे'],'Jewellery':['आभूषण','दागिने'],'Books':['किताबें','पुस्तके'],'Sports equipment':['खेल सामग्री','क्रीडा साहित्य'],'Other':['अन्य','इतर']
 };
 Object.assign(messages,{
+ 'Send test notification':['परीक्षण सूचना भेजें','चाचणी सूचना पाठवा'],
+ 'Check this device for a test notification.':['इस डिवाइस पर परीक्षण सूचना देखें।','या उपकरणावर चाचणी सूचना तपासा.'],
+ 'Enable notifications again on this device.':['इस डिवाइस पर सूचनाएँ फिर से चालू करें।','या उपकरणावर सूचना पुन्हा सुरू करा.'],
  'Just add the item name and where you found it. Everything else is optional.':['बस वस्तु का नाम और मिलने का स्थान लिखें। बाकी विवरण वैकल्पिक हैं।','फक्त वस्तूचे नाव आणि सापडलेले ठिकाण लिहा. इतर तपशील ऐच्छिक आहेत.'],
  'Describe your item and where you last saw it. Keep a unique identifying detail private.':['वस्तु और उसे अंतिम बार देखने का स्थान बताएँ। एक खास पहचान विवरण निजी रखें।','वस्तूचे वर्णन व शेवटचे दिसलेले ठिकाण लिहा. एक खास ओळख तपशील खाजगी ठेवा.'],
  'Draft could not be saved on this device. Keep this screen open and try again.':['ड्राफ्ट सहेजा नहीं गया। यह स्क्रीन खुली रखें और फिर कोशिश करें।','मसुदा जतन झाला नाही. ही स्क्रीन उघडी ठेवून पुन्हा प्रयत्न करा.'],

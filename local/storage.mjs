@@ -76,4 +76,8 @@ export const env = {
   get EMAIL_FROM() { return process.env.EMAIL_FROM; },
   get EMAIL_FROM_NAME() { return process.env.EMAIL_FROM_NAME; },
   get VAPID_PUBLIC_KEY() { return process.env.VAPID_PRIVATE_KEY&&process.env.VAPID_SUBJECT?process.env.VAPID_PUBLIC_KEY:undefined; },
+  async sendTestPush(subscription) {
+    const {sendTestPush} = await import('./push.mjs');
+    return sendTestPush(subscription);
+  },
 };

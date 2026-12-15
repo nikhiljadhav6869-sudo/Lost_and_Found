@@ -35,7 +35,7 @@ function urlOf(value) {
 
 // A browser-free worker environment. Every possible cache mutation and network
 // request is recorded so a future change cannot silently cache account data.
-function worker({initialCaches = [], addGate, deleteGate} = {}) {
+function worker({initialCaches = [], addGate, deleteGate, showNotification} = {}) {
   const listeners = new Map();
   const stores = new Map(initialCaches.map(name => [name, new Map()]));
   const writes = [];
@@ -90,6 +90,7 @@ function worker({initialCaches = [], addGate, deleteGate} = {}) {
     },
   };
   const self = {
+    registration: {showNotification},
     location: new URL(`${origin}/sw.js`),
     addEventListener(type, listener) {
       if (!listeners.has(type)) listeners.set(type, []);
@@ -274,4 +275,15 @@ await check('API, cross-origin, non-GET, and non-navigation requests bypass the 
   assert.deepEqual(instance.writes, []);
 });
 
+await check('test and ordinary push notifications never display private message fields',async()=>{
+  const shown=[];
+  const instance=worker({showNotification:async(title,data)=>shown.push({title,...data})});
+  for(const test of [true,false]) {
+    await instance.dispatch('push',{data:{json:()=>({test,body:'private text',title:'private title',url:'https://other.example'})}}).done;
+  }
+  assert.match(shown[0].body,/Test notification received/);
+  assert.match(shown[1].body,/new update/);
+  assert.ok(shown.every(item=>item.title==='Lost & Found' && item.data.url==='/'));
+  assert.ok(!JSON.stringify(shown).includes('private'));
+});
 console.log(`All ${passed} PWA installation and private-data cache checks passed.`);

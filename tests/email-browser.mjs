@@ -26,6 +26,32 @@ try{
  await d.getByRole('button',{name:'Verify code',exact:true}).click();await page.locator('.avatar').waitFor();
  const initial=(await context.cookies()).find(c=>c.name.includes('session_token'));
  assert.ok(initial&&initial.expires>Date.now()/1000+300*86400&&initial.httpOnly);
+ if(engine===chromium){
+  // Simulate a previously enabled phone without contacting a real push provider.
+  await page.evaluate(()=>{
+   const endpoint='https://fcm.googleapis.com/fcm/send/test-device';
+   const subscription={endpoint,unsubscribe:async()=>true};
+   Object.defineProperty(window,'Notification',{value:{permission:'granted'},configurable:true});
+   if(!('PushManager' in window))Object.defineProperty(window,'PushManager',{value:class {}});
+   navigator.serviceWorker.getRegistration=async()=>({active:{},pushManager:{getSubscription:async()=>subscription}});
+   const request=window.fetch.bind(window);
+   window.pushChecks=[];
+   window.fetch=(input,init)=>{
+    if(new URL(input,location.href).pathname!=='/api/push')return request(input,init);
+    if(!init?.body)return Promise.resolve(Response.json({configured:true,publicKey:'mock'}));
+    const body=JSON.parse(init.body);
+    window.pushChecks.push([body.action,body.endpoint===endpoint]);
+    return Promise.resolve(Response.json(body.action==='status'?{enabled:true}:body.action==='test'?{result:'accepted'}:{ok:true}));
+   };
+  });
+  await page.locator('button.notifications').click();
+  await page.getByRole('button',{name:'Send test notification',exact:true}).click();
+  await page.getByText('Check this device for a test notification.').waitFor();
+  await page.getByRole('button',{name:'Disable on this device',exact:true}).click();
+  await page.getByRole('button',{name:'Enable on this device',exact:true}).waitFor();
+  assert.deepEqual(await page.evaluate(()=>window.pushChecks),[['status',true],['test',true],['disable',true]]);
+  console.log('PASS mobile notification controls with a simulated push service');
+ }
  await page.reload();await page.locator('.avatar').waitFor();assert.equal(await page.getByRole('dialog').count(),0);
  // Close the entire browser process. Reuse only its disk profile, never copied cookies.
  await context.close();context=null;
