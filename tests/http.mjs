@@ -35,6 +35,7 @@ try {
   });
   assert.equal(foreignOrigin,400);
   const health = await request('/healthz');
+  assert.deepEqual((await request('/health')).data,{ok:true});
   assert.deepEqual(health.data, {ok:true});
   assert.equal(health.headers.get('cache-control'),'no-store');
   assert.equal(health.headers.get('set-cookie'),null);

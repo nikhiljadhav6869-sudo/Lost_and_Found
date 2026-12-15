@@ -19,7 +19,7 @@ export const server=http.createServer(async(req,res)=>{
  try{
   const url=new URL(req.url,publicOrigin);
   if(url.origin!==new URL(publicOrigin).origin){res.writeHead(400);res.end('Invalid request origin');return;}
-  if(url.pathname==='/healthz'){
+  if(url.pathname==='/healthz'||url.pathname==='/health'){
    res.setHeader('Cache-Control','no-store');
    if(!['GET','HEAD'].includes(req.method)){res.writeHead(405,{Allow:'GET, HEAD'});res.end();return;}
    res.writeHead(200,{'Content-Type':'application/json'});

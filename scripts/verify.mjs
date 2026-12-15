@@ -5,6 +5,8 @@ const checks=[
  ['Production build',['scripts/build-local.mjs']],
  ['Workflows and persistence',['tests/run.mjs']],
  ['HTTP',['tests/run-http.mjs']],
+ ['Local concurrent traffic',['tests/load.mjs']],
+ ['Worker retries',['tests/worker-loop.mjs']],
  ['PWA privacy',['tests/pwa.mjs']],
  ['College permissions and collection',['tests/college.mjs']],
  ['Offline receipts and push delivery',['tests/delivery.mjs']],

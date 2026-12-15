@@ -17,6 +17,8 @@ jobs:
       - run: npm run build:local
       - run: npm test
       - run: npm run test:http
+      - run: npm run test:load
+      - run: node tests/worker-loop.mjs
       - run: npm run test:pwa
       - run: npm run test:college
       - run: npm run test:delivery
