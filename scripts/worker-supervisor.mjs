@@ -12,9 +12,20 @@ export function checkedWorkerConfig(config) {
   storageConfiguration(config);
   return Object.fromEntries(keys.map(key => [key,config[key]]));
 }
+// Reset only on known progress events, never on arbitrary provider output.
+export function watchProgress(onStall, schedule=setTimeout, cancel=clearTimeout) {
+  let timer;
+  function progress(){
+    cancel(timer);
+    timer=schedule(onStall,12*60*1000);
+  }
+  progress();
+  return {progress,close:()=>cancel(timer)};
+}
 export function safeWorkerEvent(line) {
   try {
     const event = JSON.parse(line);
+    if (event.event==='queue_checked' && ['search','photo','report','push'].includes(event.queue))return {event:'queue_checked',queue:event.queue};
     if (event.event === 'batch_retry' && [5,10].includes(event.delaySeconds)) return {event:'batch_retry',delaySeconds:event.delaySeconds};
     if (event.event === 'worker_batch' && ['reports','searches'].every(key => Number.isSafeInteger(event[key]) && event[key] >= 0 && event[key] <= 100)) return {event:'worker_batch',reports:event.reports,searches:event.searches};
   } catch {}
@@ -55,21 +66,30 @@ async function main() {
   while(!stopping) {
     const started=Date.now();
     child=spawn(process.execPath,['scripts/ai-worker.mjs','--watch'],{cwd:root,env:childEnv,windowsHide:true,stdio:['ignore','pipe','pipe']});
-    let pending='';
+    let pending='',lastStage='startup';
+    const guard=watchProgress(()=>{
+      log({event:'worker_stalled',lastStage});
+      child.kill();
+    });
     child.stdout.on('data',chunk=>{
       pending+=chunk.toString();
       // Discard oversized/non-JSON output instead of recording model or provider errors.
       if(pending.length>8192)pending='';
       let index;
-      while((index=pending.indexOf('\n'))>=0){const safe=safeWorkerEvent(pending.slice(0,index));pending=pending.slice(index+1);if(safe)log(safe);}
+      while((index=pending.indexOf('\n'))>=0){const safe=safeWorkerEvent(pending.slice(0,index));pending=pending.slice(index+1);if(safe){
+          guard.progress();
+          if(safe.event==='queue_checked')lastStage=safe.queue;
+          else {if(safe.event==='worker_batch')lastStage='batch';log(safe);}
+        }}
     });
     child.stderr.resume();
     const code=await new Promise(resolve=>{child.once('error',()=>resolve(-1));child.once('close',value=>resolve(value));});
+    guard.close();
     child=null;
     if(stopping)break;
     if(Date.now()-started>=300000)failures=0;
     failures++;
-    log({event:'worker_exited',code:Number.isInteger(code)?code:-1,consecutiveFailures:failures});
+    log({event:'worker_exited',lastStage,code:Number.isInteger(code)?code:-1,consecutiveFailures:failures});
     if(failures>=8){log({event:'restart_limit_reached'});process.exitCode=1;break;}
     const delay=retryDelay(failures);log({event:'worker_retry',delaySeconds:delay/1000});
     await new Promise(resolve=>{wake=resolve;timer=setTimeout(resolve,delay);});wake=null;

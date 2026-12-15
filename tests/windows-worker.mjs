@@ -3,9 +3,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
-import {checkedWorkerConfig,safeWorkerEvent,retryDelay} from '../scripts/worker-supervisor.mjs';
+import {watchProgress,checkedWorkerConfig,safeWorkerEvent,retryDelay} from '../scripts/worker-supervisor.mjs';
 import {testWindowsMutex} from './windows-worker-mutex.mjs';
 
+const timers=new Map();
+let stalls=0,seq=0;
+const guard=watchProgress(()=>stalls++,(fn,ms)=>{assert.equal(ms,720000);timers.set(++seq,fn);return seq;},id=>timers.delete(id));
+guard.progress();assert.equal(timers.size,1);assert.ok(timers.has(2));
+timers.get(2)();assert.equal(stalls,1);guard.close();assert.equal(timers.size,0);
+assert.equal(safeWorkerEvent('{"event":"queue_checked","queue":"secret"}'),null);
+assert.deepEqual(safeWorkerEvent('{"event":"queue_checked","queue":"photo","extra":"secret"}'),{event:'queue_checked',queue:'photo'});
 const config={STORAGE_MODE:'remote',TURSO_DATABASE_URL:'libsql://worker-test.example.com',TURSO_AUTH_TOKEN:'synthetic-token-not-a-credential',SUPABASE_URL:'https://worker-test.supabase.co',SUPABASE_SECRET_KEY:'sb_secret_synthetic_test_only',SUPABASE_STORAGE_BUCKET:'test-private-photos'};
 assert.deepEqual(checkedWorkerConfig(config),config);
 for(const invalid of [{...config,STORAGE_MODE:'local'},{...config,NODE_OPTIONS:'--inspect'},{...config,SUPABASE_SECRET_KEY:'sb_publishable_example'},{...config,TURSO_DATABASE_URL:'http://example.com'},{...config,TURSO_AUTH_TOKEN:'bad\nvalue'},[]]) assert.throws(()=>checkedWorkerConfig(invalid));
