@@ -21,8 +21,12 @@ assert.deepEqual(await checkPublicService(async()=>Response.json({unexpected:tru
 assert.equal(await checkBackup('test-only',async(url,options)=>{
   assert.equal(new URL(url).hostname,'api.github.com');assert.equal(options.redirect,'error');
   assert.equal(new URL(url).pathname,'/repos/'+(process.env.GITHUB_REPOSITORY || 'nikhiljadhav6869-sudo/Lost_and_Found')+'/actions/workflows/operations.yml/runs');
-  return Response.json({workflow_runs:[run]});
+  assert.equal(new URL(url).search,'?per_page=100');
+  return Response.json({workflow_runs:[{...run,conclusion:'failure'},{...run,head_branch:'other'},run]});
 },now),true);
+assert.equal(await checkBackup('test-only',async()=>Response.json({workflow_runs:[
+  {...run,conclusion:'failure'},{...run,head_branch:'other'},{...run,display_title:'Backup notification drill'}
+]}),now),false);
 assert.equal(await checkBackup('test-only',async(url)=>{
   assert.equal(new URL(url).pathname,'/repos/example/renamed/actions/workflows/operations.yml/runs');
   return Response.json({workflow_runs:[run]});

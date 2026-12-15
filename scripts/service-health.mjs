@@ -32,7 +32,9 @@ export async function checkPublicService(fetcher=fetch, pause=ms=>new Promise(re
 export async function checkBackup(token, fetcher=fetch, now=Date.now(), repo=repository) {
   if(!token) throw Error('Backup history access is unavailable.');
   if (!/^[a-zA-Z0-9-]+\/[a-zA-Z0-9_.-]+$/.test(repo) || ['.', '..'].includes(repo.split('/')[1])) throw Error('Invalid repository name.');
-  const response=await fetcher('https://api.github.com/repos/'+repo+'/actions/workflows/operations.yml/runs?branch=main&status=success&per_page=30',{
+  // The filtered search index can omit recent completions. Read the workflow's
+  // own history and apply the branch, result, drill and age checks locally.
+  const response=await fetcher('https://api.github.com/repos/'+repo+'/actions/workflows/operations.yml/runs?per_page=100',{
     redirect:'error',signal:AbortSignal.timeout(20000),
     headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},
   });
