@@ -60,17 +60,46 @@ export async function featureRoute(db: D1Database, path: string[], method: strin
             if (job!.state==='running' && job!.attempts>=3 && job!.available<=Date.now()) return {state:'failed',items:[],retryable:false,message:'Processing stopped after repeated attempts. Please start a new search.'};
             if (job!.state !== 'ready') return {state:job!.state,items:[],retryable:job!.attempts<3,message:job!.attempts>=3?'Processing failed after repeated attempts. Please start a new search.':undefined};
             if (job!.model !== MODEL_VERSION) return {state:'expired',items:[],retryable:false,message:'Search models have been updated. Please start a new search.'};
-            const rows=await all(`SELECT r.*,e.textVector,e.imageVector FROM reports r JOIN embeddings e ON e.reportId=r.id AND e.revision=r.matchRevision
+            // Page by a stable key, keeping only the current best 24 candidates.
+            // Avoid fetching private report data or unused vectors during the scan.
+            let cursor=url.searchParams.get('after')||'';
+            if(cursor && !/^[a-zA-Z0-9_-]{1,100}$/.test(cursor))reject('Invalid search cursor.');
+            const eligible=`FROM reports r JOIN embeddings e ON e.reportId=r.id AND e.revision=r.matchRevision
               WHERE r.workspaceId IS ? AND r.demo=0 AND r.hidden=0 AND r.status IN ('Open','Claim Pending') AND e.model=?
-              AND NOT EXISTS(SELECT 1 FROM blocks WHERE (userId=? AND blocked=r.owner) OR (userId=r.owner AND blocked=?)) ORDER BY r.created DESC LIMIT 1000`,job!.workspaceId||null,MODEL_VERSION,user.id,user.id);
-            const items=rows.map(r=>{
-                const t=job!.query ? cosine(vector(job!.textVector),vector(r.textVector)) : null;
-                const i=job!.image ? cosine(vector(job!.imageVector),vector(r.imageVector)) : null;
-                const factors=[t,i].filter(v=>v!==null) as number[];
-                const score=factors.length ? Math.round(100*factors.reduce((a,b)=>a+b,0)/factors.length) : 0;
-                return {report:publicReport(r),score,label:similarityLabel(score,2),reasons:[...(t!==null?['Semantic description comparison']:[]),...(i!==null?['Photo comparison']:[])]};
-            }).filter(r=>r.score>=40).sort((a,b)=>b.score-a.score).slice(0,24);
-            return {state:'ready',items,scope:'Latest 1,000 active reports with completed embeddings',model:job!.model};
+              AND NOT EXISTS(SELECT 1 FROM blocks WHERE (userId=? AND blocked=r.owner) OR (userId=r.owner AND blocked=?))`;
+            const params=[job!.workspaceId||null,MODEL_VERSION,user.id,user.id];
+            const text=job!.query?vector(job!.textVector):null, image=job!.image?vector(job!.imageVector):null;
+            const fields=[text?'e.textVector':'',image?'e.imageVector':''].filter(Boolean);
+            if(!fields.length)return {state:'failed',items:[],retryable:false,message:'Please start a new search.'};
+            const best:{id:string; revision:number; score:number; reasons:string[]}[]=[];
+            const started=Date.now(),batchSize=128;
+            let scanned=0, more=false;
+            do{
+                const rows=await all(`SELECT r.id,r.matchRevision,${fields.join(',')} ${eligible}
+                  ${cursor?'AND r.id>?':''} ORDER BY r.id LIMIT ?`,...params,...(cursor?[cursor]:[]),batchSize+1);
+                more=rows.length>batchSize;
+                for(const r of rows.slice(0,batchSize)){
+                    cursor=r.id;scanned++;
+                    const t=text?cosine(text,vector(r.textVector)):null;
+                    const i=image?cosine(image,vector(r.imageVector)):null;
+                    const factors=[t,i].filter(v=>v!==null) as number[];
+                    const score=factors.length?Math.round(100*factors.reduce((a,b)=>a+b,0)/factors.length):0;
+                    if(score>=40)best.push({id:r.id,revision:r.matchRevision,score,reasons:[
+                        ...(t!==null?['Semantic description comparison']:[]),...(i!==null?['Photo comparison']:[])
+                    ]});
+                }
+                best.sort((a,b)=>b.score-a.score);
+                best.length=Math.min(best.length,24);
+            }while(more && scanned<2048 && Date.now()-started<8000);
+            // Permissions and report revisions may change while processing a batch.
+            await requireWorkspace(db,job!.workspaceId,user.id,platform);
+            const visible=best.length?await all(`SELECT r.* ${eligible} AND r.id IN (${best.map(()=>'?').join(',')})`,
+                ...params,...best.map(m=>m.id)):[];
+            const items=best.flatMap(m=>{
+                const r=visible.find(row=>row.id===m.id && row.matchRevision===m.revision);
+                return r?[{report:publicReport(r),score:m.score,label:similarityLabel(m.score,2),reasons:m.reasons}]:[];
+            });
+            return {state:'ready',items,scanned,next:more?cursor:null,model:job!.model};
         }
     }
     return null;

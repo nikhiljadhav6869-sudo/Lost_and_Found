@@ -85,6 +85,21 @@ await b.call('smart-search/'+search.id,undefined,'GET',404);
 await processSearchJobs(encode,5);
 const result=await a.call('smart-search/'+search.id);
 assert.equal(result.state,'ready');assert.ok(result.items.length===2);assert.ok(!JSON.stringify(result).includes('Vector'));
+// Same timestamp, more than one result window, only the oldest two real items match.
+await env.DB.prepare(`WITH RECURSIVE n(x) AS (VALUES(1) UNION ALL SELECT x+1 FROM n WHERE x<2050)
+ INSERT INTO reports(id,owner,type,title,category,description,colour,brand,date,location,privateDetails,created)
+ SELECT printf('a-test-%05d',x),owner,type,title,category,description,colour,brand,date,location,privateDetails,created+100 FROM reports,n WHERE reports.id=?`).bind(found.id).run();
+await env.DB.prepare(`INSERT INTO embeddings(reportId,revision,model,textVector,created)
+ SELECT id,matchRevision,?,?,created FROM reports WHERE id LIKE 'a-test-%'`).bind(MODEL_VERSION,JSON.stringify([0,...Array(383).fill(1)])).run();
+let page=await a.call('smart-search/'+search.id);
+assert.equal(page.scanned,2048);assert.ok(page.next);
+const next=await a.call('smart-search/'+search.id+'?after='+encodeURIComponent(page.next));
+assert.equal(next.scanned,4);assert.equal(next.next,null);
+assert.deepEqual([...page.items,...next.items].map(i=>i.report.id).sort(),[lost.id,found.id].sort());
+assert.ok(!JSON.stringify([page,next]).includes('SECRET'));
+await a.call('smart-search/'+search.id+'?after=bad%20cursor',undefined,'GET',400);
+await env.DB.prepare("DELETE FROM reports WHERE id LIKE 'a-test-%'").run();
+console.log('PASS keyset search across 2,052 reports, bounded top results and private fields');
 await a.call('smart-search',{query:'photo',image:'/api/media/00000000-0000-0000-0000-000000000000.png'},'POST',403);
 await a.call('blocks',{userId:bid});
 assert.equal((await a.call('smart-search/'+search.id)).items.length,1);
