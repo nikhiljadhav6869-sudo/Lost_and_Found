@@ -92,7 +92,7 @@ try {
         '{"valid":true,"protection":"Windows current-user DPAPI"}'
     }
     elseif ($Action -eq 'Plan' -or $DryRun) {
-        [ordered]@{ taskName=$taskName; node=$node; project=$root; profile=$Profile; configured=(Test-Path -LiteralPath $configFile); trigger='Current user logon and periodic recovery'; recoveryMinutes=15; runLevel='Limited'; window='Hidden'; wakeComputer=$false; executionTimeLimit='Unlimited'; credentialsOnCommandLine=$false; installed=$false } | ConvertTo-Json -Compress
+        [ordered]@{ taskName=$taskName; node=$node; project=$root; profile=$Profile; configured=(Test-Path -LiteralPath $configFile); trigger='Current user logon and periodic recovery'; recoveryMinutes=5; runLevel='Limited'; window='Hidden'; wakeComputer=$false; executionTimeLimit='Unlimited'; credentialsOnCommandLine=$false; installed=$false } | ConvertTo-Json -Compress
     }
     elseif ($Action -eq 'Install') {
         Validate-Config (Read-ProtectedConfig)
@@ -104,7 +104,7 @@ try {
         $shellExecutable = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
         $actionSpec = New-ScheduledTaskAction -Execute $shellExecutable -Argument $arguments -WorkingDirectory $root
         $trigger = New-ScheduledTaskTrigger -AtLogOn -User $sid
-        $recoveryTrigger = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 15)
+        $recoveryTrigger = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 5)
         $principal = New-ScheduledTaskPrincipal -UserId $sid -LogonType Interactive -RunLevel Limited
         $settings = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 5) -StartWhenAvailable
         $settings.IdleSettings.StopOnIdleEnd = $false
@@ -112,7 +112,7 @@ try {
             $settings.DisallowStartIfOnBatteries = $false
             $settings.StopIfGoingOnBatteries = $false
         }
-        $null = Register-ScheduledTask -TaskName $taskName -Action $actionSpec -Trigger @($trigger,$recoveryTrigger) -Principal $principal -Settings $settings -Description 'Lost & Found private AI processing while this user is signed in, with 15-minute recovery attempts. No wake timers or administrator privileges.'
+        $null = Register-ScheduledTask -TaskName $taskName -Action $actionSpec -Trigger @($trigger,$recoveryTrigger) -Principal $principal -Settings $settings -Description 'Lost & Found private AI processing while this user is signed in, with 5-minute recovery attempts. No wake timers or administrator privileges.'
         [ordered]@{installed=$true;taskName=$taskName} | ConvertTo-Json -Compress
     }
     elseif ($Action -eq 'Start') {
