@@ -2,22 +2,26 @@
 
 A full-stack community lost-and-found application, with a responsive teal/navy/coral interface, persistent SQLite records and images, private ownership claims, explainable matches, and mutually confirmed returns.
 
-**[Open the public app](https://lost-and-found-yzfl.onrender.com/)**. To report an item or contact its finder, enter your email address and the six-digit code sent to your inbox. On a phone, open **Install app** for installation instructions.
+## Download your updated application
 
-[GitHub repository](https://github.com/nikhiljadhav6869-sudo/Lost_and_Found)
+- [Android app](https://lost-and-found-yzfl.onrender.com/download/android)
+- [iPhone installation](https://lost-and-found-yzfl.onrender.com/?install=1)
+- [Web application](https://lost-and-found-yzfl.onrender.com/)
+- [Installation QR code](https://lost-and-found-yzfl.onrender.com/downloads/install-qr.png)
 
 ## Download, install and share
 
-1. **[Download Android app](https://lost-and-found-yzfl.onrender.com/download/android)** — signed APK for Android 7 or newer. Open the downloaded file and confirm installation on your phone.
-2. **[Install on iPhone](https://lost-and-found-yzfl.onrender.com/?install=1)** — open in Safari, then **Share → Add to Home Screen**. This installs the web app, not an App Store package.
-3. **[Open web app](https://lost-and-found-yzfl.onrender.com/)** — use the app directly in your browser.
-4. **[Download installation QR code](https://lost-and-found-yzfl.onrender.com/downloads/install-qr.png)** — save or print it so others can scan to open the installation guide.
+**Android 7 or newer** — Open the downloaded APK and confirm installation on your phone.
 
-See the **[complete installation guide](https://lost-and-found-yzfl.onrender.com/downloads/install.html)** for all options. The free server may need about a minute to wake up after inactivity.
+**iPhone** — Open the installation link in Safari and select **Share → Add to Home Screen** to install the web app.
 
-Scan this QR code to open the installation link:
+**Web** — Open the app in your browser. To report an item or contact its finder, enter your email address and the six-digit code sent to your inbox.
 
-![QR code for the public Lost & Found installation guide](public/downloads/install-qr.png)
+**QR code** — Save or print the image below. Scan it to open the [installation guide](https://lost-and-found-yzfl.onrender.com/downloads/install.html). The free server may need about a minute to wake up after inactivity.
+
+[![QR code for the public Lost & Found installation guide](public/downloads/install-qr.png)](https://lost-and-found-yzfl.onrender.com/downloads/install.html)
+
+[GitHub repository](https://github.com/nikhiljadhav6869-sudo/Lost_and_Found)
 
 ## Quick reporting and appearance
 
