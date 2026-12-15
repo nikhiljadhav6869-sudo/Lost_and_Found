@@ -56,7 +56,7 @@ export async function processEmbeddingJobs(encode: Encoder, count = 10) {
             }
             // Re-read to reject changes during inference. The notification transaction also checks revisions.
             const latest = await db().prepare('SELECT * FROM reports WHERE id=?').bind(r.id).first<Row>();
-            if (latest && latest.matchRevision === r.matchRevision) await notifyStrongMatches(latest);
+            if (latest && latest.matchRevision === r.matchRevision) await notifyStrongMatches(latest,true);
             await recordOperation('embedding', 'ok', Date.now() - time); processed++;
         } catch {
             await db().prepare("UPDATE embedding_jobs SET state='failed',error='processing_failed',available=? WHERE reportId=? AND lease=?")

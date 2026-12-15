@@ -34,26 +34,48 @@ async function current(req: Request, sessionHeaders: Headers) {
 const publicReport = (r: Row): Row => { const { privateDetails, textVector, imageVector, model, revision, matchRevision, ...safe } = r; return { ...safe, images: JSON.parse(r.images),productData:r.productData?JSON.parse(r.productData):null }; };
 async function blocked(a: string, b: string) { return !!await one('SELECT 1 FROM blocks WHERE (userId=? AND blocked=?) OR (userId=? AND blocked=?)', a, b, b, a); }
 const reportSchema = z.object({ productData:productDetails.nullable().optional(),referenceImage:z.coerce.boolean().default(false),lostTime:z.string().regex(/^$|^([01][0-9]|2[0-3]):[0-5][0-9]$/).default(''), workspaceId:z.string().uuid().nullable().optional(), submissionId:z.string().uuid().optional(), type: z.enum(['lost', 'found']), title: z.string().trim().min(3).max(100), category: z.string().refine(x => categories.includes(x)), description: z.string().trim().max(2000), colour: z.string().trim().max(50), brand: z.string().trim().max(60), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(x => Number.isFinite(Date.parse(x)) && new Date(x).toISOString().slice(0, 10) === x && x <= new Date().toISOString().slice(0, 10)), location: z.string().trim().min(2).max(100), privateDetails: z.string().trim().max(2000), images: z.array(z.string().max(150)).max(5) }).refine(data => data.type === 'found' || data.description.length >= 10, { path: ['description'], message: 'Describe your lost item in at least 10 characters.' });
-async function matchingReports(r: Row) {
-    if (r.hidden || !['Open', 'Claim Pending'].includes(r.status)) return [];
-    const sourceEmbedding = await one('SELECT * FROM embeddings WHERE reportId=? AND revision=?', r.id, r.matchRevision);
-    const candidates = await all(`SELECT candidate.*, e.textVector,e.imageVector,e.model,e.revision FROM reports candidate LEFT JOIN embeddings e ON e.reportId=candidate.id AND e.revision=candidate.matchRevision
-        WHERE candidate.workspaceId IS ? AND candidate.type!=? AND candidate.owner!=? AND candidate.hidden=0 AND candidate.demo=? AND candidate.status IN ('Open','Claim Pending')
-        AND NOT EXISTS(SELECT 1 FROM blocks WHERE (userId=? AND blocked=candidate.owner) OR (userId=candidate.owner AND blocked=?))
-        ORDER BY candidate.created DESC LIMIT 1000`, r.workspaceId||null, r.type, r.owner, r.demo, r.owner, r.owner);
-    return candidates.map(b => {
-        const result = multimodal(r as Matchable, b as Matchable, sourceEmbedding as any, b.model ? b as any : null, rankingWeights((env as unknown as Row).MATCH_WEIGHTS));
-        return { report: publicReport(b), revision: b.matchRevision, ...result, differences:matchDifferences(r as Matchable,b as Matchable), strongMatch: isStrongMatch(result.score) };
-    }).filter(m => m.score >= 40).sort((a, b) => b.score - a.score);
+async function* matchingPages(r:Row,fullScan=false) {
+    if (r.hidden || !['Open','Claim Pending'].includes(r.status)) return;
+    const sourceEmbedding=await one('SELECT * FROM embeddings WHERE reportId=? AND revision=?',r.id,r.matchRevision);
+    const weights=rankingWeights((env as unknown as Row).MATCH_WEIGHTS);
+    const pageSize=sourceEmbedding?128:256;
+    let cursor:Row|undefined, scanned=0;
+    // Keep HTTP work bounded. The worker continues through the complete history
+    // using the same scoring, visibility and notification transaction guards.
+    do {
+        const candidates:Row[]=await all(`SELECT candidate.* ${sourceEmbedding?', e.textVector,e.imageVector,e.model,e.revision':''}
+          FROM reports candidate ${sourceEmbedding?'LEFT JOIN embeddings e ON e.reportId=candidate.id AND e.revision=candidate.matchRevision':''}
+          WHERE candidate.workspaceId IS ? AND candidate.type!=? AND candidate.owner!=? AND candidate.hidden=0 AND candidate.demo=? AND candidate.status IN ('Open','Claim Pending')
+          AND NOT EXISTS(SELECT 1 FROM blocks WHERE (userId=? AND blocked=candidate.owner) OR (userId=candidate.owner AND blocked=?))
+          ${cursor?'AND (candidate.created,candidate.id)<(?,?)':''}
+          ORDER BY candidate.created DESC,candidate.id DESC LIMIT ?`,
+          r.workspaceId||null,r.type,r.owner,r.demo,r.owner,r.owner,...(cursor?[cursor.created,cursor.id]:[]),pageSize);
+        yield candidates.map(b=>{
+            const result=multimodal(r as Matchable,b as Matchable,sourceEmbedding as any,b.model?b as any:null,weights);
+            return {report:publicReport(b),revision:b.matchRevision,...result,differences:matchDifferences(r as Matchable,b as Matchable),strongMatch:isStrongMatch(result.score)};
+        }).filter(m=>m.score>=40);
+        scanned+=candidates.length;
+        if(candidates.length<pageSize)break;
+        cursor=candidates.at(-1);
+    }while(fullScan||scanned<2048);
 }
-async function suggestions(r: Row) { return (await matchingReports(r)).slice(0, 8); }
+async function suggestions(r:Row) {
+    const best=[];
+    for await(const page of matchingPages(r)){
+        best.push(...page);
+        best.sort((a,b)=>b.score-a.score);
+        if(best.length>8)best.length=8;
+    }
+    return best;
+}
 
 // Unique report pairs and event IDs make notifications idempotent even when
 // both reports are edited at once. Each batch inserts both recipients or none.
-export async function notifyStrongMatches(r: Row) {
+export async function notifyStrongMatches(r: Row,fullScan=false) {
     if (r.demo || r.hidden || !['Open', 'Claim Pending'].includes(r.status)) return;
     const snapshots = ['type', 'owner', 'category', 'title', 'description', 'colour', 'brand', 'date', 'location', 'matchRevision','workspaceId'];
-    for (const m of (await matchingReports(r)).filter(m => m.strongMatch)) {
+    for await (const page of matchingPages(r,fullScan)) for(const m of page){
+        if(!m.strongMatch)continue;
         const other = m.report, eventId = id(), created = now();
         const [reportA, reportB] = [r.id, other.id].sort();
         const snapshotGuard = snapshots.map(field => `a.${field} IS ? AND b.${field} IS ?`).join(' AND ');

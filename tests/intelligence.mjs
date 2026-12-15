@@ -98,6 +98,14 @@ assert.equal(next.scanned,4);assert.equal(next.next,null);
 assert.deepEqual([...page.items,...next.items].map(i=>i.report.id).sort(),[lost.id,found.id].sort());
 assert.ok(!JSON.stringify([page,next]).includes('SECRET'));
 await a.call('smart-search/'+search.id+'?after=bad%20cursor',undefined,'GET',400);
+// A matching pair beyond both synchronous windows still receives an alert
+// when the background worker finishes the report.
+await env.DB.prepare("UPDATE reports SET category='Other',title='Umbrella',description='rain',location='Other',colour='red',brand='other' WHERE id LIKE 'a-test-%'").run();
+await env.DB.prepare("DELETE FROM match_alerts").run();
+await env.DB.prepare("UPDATE embedding_jobs SET state='pending',available=0,attempts=0 WHERE reportId=?").bind(lost.id).run();
+await env.DB.prepare("UPDATE embedding_jobs SET state='skipped' WHERE reportId LIKE 'a-test-%'").run();
+await processEmbeddingJobs(encode,1);
+assert.equal((await env.DB.prepare('SELECT COUNT(*) n FROM match_alerts WHERE reportA=? OR reportB=?').bind(found.id,found.id).first()).n,1);
 await env.DB.prepare("DELETE FROM reports WHERE id LIKE 'a-test-%'").run();
 console.log('PASS keyset search across 2,052 reports, bounded top results and private fields');
 await a.call('smart-search',{query:'photo',image:'/api/media/00000000-0000-0000-0000-000000000000.png'},'POST',403);
