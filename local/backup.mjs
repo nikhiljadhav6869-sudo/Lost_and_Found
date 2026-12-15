@@ -7,20 +7,23 @@ const tables = ['user','session','account','verification','workspaces','workspac
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const migrations = () => fs.readdirSync('drizzle').filter(name => name.endsWith('.sql')).sort().map(name => ({name,sql:fs.readFileSync(path.join('drizzle',name),'utf8')}));
 function key(password, salt) { if (typeof password !== 'string' || password.length < 20) throw new Error('Set BACKUP_PASSWORD to at least 20 characters; keep it separate from backups.'); return scryptSync(password,salt,32); }
-export async function backupData(db, bucket, password) {
+export const snapshotLimit=64*1024*1024;
+export async function backupData(db, bucket, password, measure=()=>{}) {
   const salt=randomBytes(16), iv=randomBytes(12), secret=key(password,salt);
   const snapshot=await db.batch(tables.map(table=>db.prepare(`SELECT * FROM "${table}"`)));
   const data=Object.fromEntries(tables.map((table,index)=>[table,snapshot[index].results]));
   const images={}; let size=Buffer.byteLength(JSON.stringify(data));
-  if(size>64*1024*1024)throw new Error('Use provider export tools for backups larger than 64 MB.');
+  if(size>snapshotLimit)throw new Error('Use provider export tools for backups larger than 64 MB.');
+  const dbBytes=size;
   for (const {id} of data.uploads) {
     checkedStorageKey(id);
     const object=await bucket.get(id);
     if (!object) throw new Error('Backup stopped: a photo is missing. Resolve storage consistency and retry.');
     const bytes=Buffer.from(await new Response(object.body).arrayBuffer());size+=bytes.length;
-    if(size>64*1024*1024)throw new Error('Use provider export tools for backups larger than 64 MB.');
+    if(size>snapshotLimit)throw new Error('Use provider export tools for backups larger than 64 MB.');
     images[id]={base64:bytes.toString('base64'),sha256:digest(bytes)};
   }
+  measure({dbBytes,photoBytes:size-dbBytes});
   const payload=Buffer.from(JSON.stringify({version:1,created:new Date().toISOString(),migrations:migrations().map(({name,sql})=>({name,sha256:digest(sql.replace(/\r\n/g,'\n'))})),data,images}));
   const cipher=createCipheriv('aes-256-gcm',secret,iv);
   const ciphertext=Buffer.concat([cipher.update(payload),cipher.final()]);

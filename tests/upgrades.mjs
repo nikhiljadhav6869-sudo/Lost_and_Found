@@ -85,7 +85,12 @@ await env.BUCKET.put(kept,fs.readFileSync('tests/fixtures/sample.png'));await en
 await a.call('reports',{...data,images:['/api/media/'+kept]});assert.equal((await maintain(env.DB,env.BUCKET)).candidates,0);
 console.log('PASS cleanup preview, retry queue, attachment guard and retention of published photos');
 process.env.ADMIN_USER_IDS=aid;
-await b.call('admin/operations',undefined,'GET',403);const ops=await a.call('admin/operations');assert.equal(ops.storage,'local');assert.ok(!JSON.stringify(ops).includes(process.env.BETTER_AUTH_SECRET));
+const {saveSnapshot,storageSnapshot}=await import('../scripts/storage-health.mjs');
+const measurement=storageSnapshot({dbBytes:100,photoBytes:200,archiveBytes:1000,archives:1});
+await saveSnapshot(env.DB,measurement);
+await b.call('admin/operations',undefined,'GET',403);const ops=await a.call('admin/operations');assert.equal(ops.storage,'local');
+assert.deepEqual(JSON.parse(ops.capacity.status),measurement);
+assert.ok(!ops.events.some(e=>e.kind==='storage'));assert.ok(!JSON.stringify(ops).includes(process.env.BETTER_AUTH_SECRET));
 console.log('PASS admin operations access control and no secrets in response');
 const {backupData,restoreBackup}=await import('../local/backup.mjs');
 const password=randomBytes(28).toString('base64url'),archive=await backupData(env.DB,env.BUCKET,password);

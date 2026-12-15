@@ -43,6 +43,7 @@ jobs:
           SUPABASE_STORAGE_BUCKET: ${{ secrets.SUPABASE_STORAGE_BUCKET }}
           BACKUP_BUCKET: ${{ secrets.BACKUP_BUCKET }}
           BACKUP_PASSWORD: ${{ secrets.BACKUP_PASSWORD }}
+          STORAGE_WARNING_MIB: ${{ vars.STORAGE_WARNING_MIB }}
           BACKUP_RETENTION_DAYS: '14'
 # Enable only after a manual successful run with dedicated repository secrets.
 # Operator alerts watches unsuccessful completions on main.

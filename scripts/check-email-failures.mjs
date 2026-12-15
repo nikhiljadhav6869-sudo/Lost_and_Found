@@ -5,7 +5,7 @@ const now = Date.now();
 const day = 24*60*60*1000;
 const query = "SELECT COUNT(*) AS n FROM (SELECT 1 FROM operations WHERE kind='email' AND status='failed' AND created>=? AND created<=? LIMIT 3)";
 const args = [now-day, now];
-let repeated;
+let repeated,capacity=false;
 if (process.argv.includes('--drill')) {
   const {DatabaseSync} = await import('node:sqlite');
   const db = new DatabaseSync(':memory:');
@@ -22,8 +22,10 @@ if (process.argv.includes('--drill')) {
   try {
     const result = await client.execute({sql:query,args});
     repeated = Number(result.rows[0].n) >= 3;
+    const stats=await client.execute("SELECT status FROM operations WHERE kind='storage' ORDER BY created DESC LIMIT 1");
+    if(stats.rows.length)capacity=JSON.parse(stats.rows[0].status).alert===true;
   } catch {
-    throw new Error('Unable to read email delivery health.');
+    throw new Error('Unable to read delivery or storage health.');
   } finally { client.close(); }
 }
-appendFileSync(process.env.GITHUB_OUTPUT,'repeated='+repeated+'\n');
+appendFileSync(process.env.GITHUB_OUTPUT,'repeated='+repeated+'\ncapacity='+capacity+'\n');

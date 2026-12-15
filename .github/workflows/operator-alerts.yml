@@ -22,6 +22,7 @@ jobs:
     permissions:
       contents: read
     outputs:
+      capacity: ${{ steps.scan.outputs.capacity }}
       repeated: ${{ steps.scan.outputs.repeated || steps.drill.outputs.repeated }}
     steps:
       - uses: actions/checkout@v4
@@ -41,6 +42,24 @@ jobs:
         env:
           TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
           TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+  capacity-notify:
+    needs: email
+    if: needs.email.outputs.capacity == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      issues: write
+    concurrency: storage-warning
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const {owner,repo}=context.repo;
+            const title='[Operator alert] Review storage capacity';
+            const open=await github.paginate(github.rest.issues.listForRepo,{owner,repo,state:'open',creator:'github-actions[bot]',per_page:100});
+            if(!open.some(i=>i.title===title&&!i.pull_request)){
+              await github.rest.issues.create({owner,repo,title,assignees:[owner],body:'A storage threshold was reached or archive sizes could not be measured. Review the private service status and backup capacity. Do not post private files or credentials here.'});
+            }
   notify:
     needs: email
     if: >-
@@ -65,7 +84,7 @@ jobs:
             const drill = mode === 'email-drill' || context.payload.workflow_run?.display_title === 'Backup notification drill';
             const backup = context.eventName === 'workflow_run';
             const kind = backup ? 'Check backup and maintenance' :
-              process.env.SCAN_RESULT === 'failure' ? 'Email failure monitor unavailable' : 'Repeated email delivery failures';
+              process.env.SCAN_RESULT === 'failure' ? 'Delivery and storage monitor unavailable' : 'Repeated email delivery failures';
             const title = (drill ? '[Test alert] ' : '[Operator alert] ') + kind;
             for await (const page of github.paginate.iterator(github.rest.issues.listForRepo,{owner,repo,state:'open',creator:'github-actions[bot]',per_page:100})) {
               if(page.data.some(issue => issue.title === title && !issue.pull_request)) return;
@@ -73,7 +92,7 @@ jobs:
             const run = context.payload.workflow_run?.id || context.runId;
             const text = drill ? 'Scheduled operations are unaffected. This is an operator notification drill.' :
               backup ? 'The backup and maintenance workflow did not complete successfully. Check the run before relying on the latest backup.' :
-              process.env.SCAN_RESULT === 'failure' ? 'The monitor could not check email delivery health. Review the workflow run.' :
+              process.env.SCAN_RESULT === 'failure' ? 'The monitor could not check email delivery and storage health. Review the workflow run.' :
               'At least three account emails failed after retry handling within the last 24 hours. Review the private email provider logs.';
             await github.rest.issues.create({owner,repo,title,assignees:[owner],body:text+'\n\n[Workflow run](https://github.com/'+owner+'/'+repo+'/actions/runs/'+run+'). Close this issue after review.'});
   service:

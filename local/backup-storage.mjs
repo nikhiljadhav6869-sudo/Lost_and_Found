@@ -23,7 +23,7 @@ export function createBackupStore({storageUrl,secretKey,bucket,photoBucket},fetc
    if(verify)await verify(Buffer.from(received));
    return name;
   },
-  async prune({days=14,time=Date.now()}={}){
+  async prune({days=14,time=Date.now(),measure=()=>{}}={}){
    if(!Number.isInteger(days)||days<7||days>365)throw new Error('Retention must be between 7 and 365 days.');
    await verifyPrivate();const files=[];
    for(let offset=0;offset<10000;offset+=100){
@@ -36,6 +36,10 @@ export function createBackupStore({storageUrl,secretKey,bucket,photoBucket},fetc
    files.sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at));
    const expired=files.slice(2).filter(r=>Date.parse(r.created_at)<time-days*86400000).map(r=>r.name);
    if(expired.length)await request('/object/'+encodeURIComponent(bucket),{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({prefixes:expired})});
+   const deleted=new Set(expired);
+   const retained=files.filter(file=>!deleted.has(file.name));
+   const known=retained.every(file=>Number.isSafeInteger(file.metadata?.size)&&file.metadata.size>=0);
+   measure({archiveBytes:known?retained.reduce((n,file)=>n+file.metadata.size,0):null,archives:retained.length});
    return expired.length;
   }
  };

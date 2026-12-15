@@ -2,6 +2,19 @@
 import { useEffect, useState } from 'react';
 import { requestJson } from '../lib/request';
 type Row = Record<string,any>;
+function StorageSummary({sample}:{sample:Row}){
+    try{
+        const m=JSON.parse(sample.status);
+        const size=(bytes:number|null)=>bytes===null?'unknown':(bytes/1048576).toFixed(2)+' MiB';
+        return <div>
+            <p><strong>Last backup capacity check</strong> · {new Date(sample.created).toLocaleString()}</p>
+            <p>Database export {size(m.dbBytes)} · Photos {size(m.photoBytes)} · Retained archives {size(m.archiveBytes)} ({m.archives})</p>
+            <p>Snapshot input {size(m.dbBytes+m.photoBytes)} of 64 MiB. Photo and archive warning at {size(m.warningBytes)} combined.</p>
+            {m.alert&&<p role="alert">Check storage capacity and backup limits before adding more photos.</p>}
+            {Date.now()-sample.created>36*3600000&&<p role="alert">Storage measurements are more than 36 hours old.</p>}
+        </div>;
+    }catch{return <p>Storage measurement unavailable.</p>;}
+}
 export default function OperationsStatus() {
     const [status,setStatus]=useState<Row|null>(null),[error,setError]=useState('');
     const [users,setUsers]=useState<Row[]|null>(null),[page,setPage]=useState(0),[busy,setBusy]=useState(false);
@@ -12,6 +25,7 @@ export default function OperationsStatus() {
         <button className="text-button" onClick={load}>Refresh status</button>{error&&<p role="alert">{error}</p>}
         {status ? <>
             <p><strong>Storage:</strong> {status.storage==='remote'?'External database and private photo storage':'Local storage — requires a persistent disk'}</p>
+            {status.capacity&&<StorageSummary sample={status.capacity}/>}
             <p><strong>Account email:</strong> {status.auth.emailVerification?'Configured. Accepted counts provider requests. Verified counts successful code sign-ins. Inbox delivery can differ.':'Not configured'}</p>
             <p><strong>AI worker:</strong> {status.intelligence?'Recent heartbeat received':'Offline or not configured; public-detail matching remains available'}</p>
             <p><strong>Cleanup:</strong> {status.cleanup.candidates} old unattached photos, {status.cleanup.queued} retries, {status.cleanup.expiredLimits} expired rate-limit records.</p>

@@ -1,4 +1,5 @@
 import './load-env.mjs';
+import {storageSnapshot,saveSnapshot} from './storage-health.mjs';
 import {build} from 'esbuild';
 import {backupData} from '../local/backup.mjs';
 import {createBackupStore} from '../local/backup-storage.mjs';
@@ -12,10 +13,13 @@ const store=createBackupStore({...storageConfig,bucket:process.env.BACKUP_BUCKET
 const log=async(kind,status,started)=>DB.prepare('INSERT INTO operations(id,kind,status,duration,created) VALUES(?,?,?,?,?)').bind(crypto.randomUUID(),kind,status,Date.now()-started,Date.now()).run();
 let started=Date.now();
 try{
- const bytes=await backupData(DB,BUCKET,process.env.BACKUP_PASSWORD);
+ const metrics={};
+ const measure=values=>Object.assign(metrics,values);
+ const bytes=await backupData(DB,BUCKET,process.env.BACKUP_PASSWORD,measure);
  let restored;
  await store.save(bytes,new Date(),{verify:downloaded=>{restored=verifyBackupRestore(downloaded,process.env.BACKUP_PASSWORD);}});
- const removed=await store.prune({days:Number(process.env.BACKUP_RETENTION_DAYS||14)});
+ const removed=await store.prune({days:Number(process.env.BACKUP_RETENTION_DAYS||14),measure});
+ await saveSnapshot(DB,storageSnapshot(metrics,process.env.STORAGE_WARNING_MIB));
  await log('backup','ok',started);console.log(JSON.stringify({event:'encrypted_backup_verified',bytes:bytes.length,restoreVerified:true,tables:restored.tables,photos:restored.photos,expiredArchivesRemoved:removed}));
 }catch{await log('backup','failed',started).catch(()=>{});throw new Error('Backup failed; cleanup was not run. Review configuration and private storage capacity.');}
 started=Date.now();
