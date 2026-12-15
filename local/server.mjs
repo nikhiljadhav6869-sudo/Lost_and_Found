@@ -56,7 +56,17 @@ export const server=http.createServer(async(req,res)=>{
   const headers={'Content-Type':mime[path.extname(file)]||'application/octet-stream','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
   if(url.pathname==='/sw.js'||url.pathname==='/manifest.webmanifest'||path.extname(file)==='.html')headers['Cache-Control']='no-cache';
   if(url.pathname.startsWith('/assets/')&&file!==path.join(root,'index.html'))headers['Cache-Control']='public, max-age=31536000, immutable';
-  res.writeHead(200,headers);fs.createReadStream(file).pipe(res);
+  if(file.startsWith(path.join(root,'assets')+path.sep)&&/\.(js|css)$/.test(file)&&fs.existsSync(file+'.br')){
+    headers.Vary='Accept-Encoding';
+    if((req.headers['accept-encoding']||'').split(',').some(part=>/^br(?:\s*;\s*q=(?:1(?:\.0{1,3})?|0\.\d{1,3}))?$/i.test(part.trim())&&!/q=0(?:\.0+)?$/i.test(part.trim()))){
+      headers['Content-Encoding']='br';
+      file+='.br';
+    }
+  }
+  headers['Content-Length']=fs.statSync(file).size;
+  res.writeHead(200,headers);
+  if(req.method==='HEAD'){res.end();return;}
+  fs.createReadStream(file).on('error',()=>res.destroy()).pipe(res);
  }catch(error){console.error(JSON.stringify({event:'request_failed',time:new Date().toISOString()}));if(!res.headersSent)res.writeHead(500,{'Content-Type':'application/json'});res.end(JSON.stringify({error:'The server could not complete the request.'}));}
 });
 server.listen(port,host,()=>console.log(`Lost & Found running at ${publicOrigin}`));

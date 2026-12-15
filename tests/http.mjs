@@ -58,7 +58,14 @@ try {
     assert.ok(html.includes('Lost &amp; Found') || html.includes('Lost & Found'));
     const script = html.match(/src="([^"]+\.js)"/)[1];
     assert.ok((await request(script)).type.startsWith('text/javascript'));
-    console.log('PASS HTTP serves the built interface and JavaScript bundle');
+    const compressed=await fetch(origin+script,{headers:{'Accept-Encoding':'br'}});
+    const plain=await fetch(origin+script,{headers:{'Accept-Encoding':'gzip, br;q=0'}});
+    assert.equal(compressed.headers.get('content-encoding'),'br');
+    assert.equal(compressed.headers.get('vary'),'Accept-Encoding');
+    assert.equal(plain.headers.get('content-encoding'),null);
+    assert.ok(Number(compressed.headers.get('content-length'))<Number(plain.headers.get('content-length')));
+    assert.equal(await compressed.text(),await plain.text());
+    console.log('PASS HTTP serves the built interface and equivalent compressed and plain JavaScript');
     const apk = await request('/download/android');
     assert.equal(apk.type,'application/vnd.android.package-archive');
     assert.equal(apk.headers.get('content-disposition'),'attachment; filename="Lost-and-Found.apk"');
