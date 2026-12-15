@@ -51,9 +51,9 @@ export default function PushSettings(){
                 if(result==='expired'){
                     await sub?.unsubscribe().catch(()=>false);
                     setEnabled(false);
-                    setMessage(tr('Enable notifications again on this device.'));
+                    setMessage('Enable notifications again on this device.');
                 } else if(result==='accepted') {
-                    setMessage(tr('Check this device for a test notification.'));
+                    setMessage('Check this device for a test notification.');
                 } else setMessage('The push service could not accept the test. Please try again later.');
                 return;
             }
@@ -78,16 +78,16 @@ export default function PushSettings(){
 
     return <div className="push-settings">
         <h3>{tr('Background notifications')}</h3>
-        <p>{!supported?'This browser does not support background notifications.':
+        <p>{tr(!supported?'This browser does not support background notifications.':
             !config?message?'In-app updates remain available.':'Checking this device…':
             !config.configured?'Background delivery is not configured yet. In-app notifications remain available.':
-            'Receive a private reminder when the app is closed. Notification contents stay inside the app.'}</p>
+            'Receive a private reminder when the app is closed. Notification contents stay inside the app.')}</p>
         {supported&&config?.configured&&<div className="push-actions">
             {enabled&&<button type="button" className="button secondary" disabled={busy} onClick={()=>change('test')}>{tr('Send test notification')}</button>}
             <button type="button" className={enabled?'text-button':'button secondary'} disabled={busy} onClick={()=>change(enabled?'disable':'enable')}>
                 {enabled?tr('Disable on this device'):tr('Enable on this device')}
             </button>
         </div>}
-        {message&&<p role="status">{message}</p>}
+        {message&&<p role="status">{tr(message)}</p>}
     </div>;
 }
