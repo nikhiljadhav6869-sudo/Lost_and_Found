@@ -38,6 +38,7 @@ try{
  // Start an ordinary public report with the app loaded, then lose the connection.
  await finder.page.goto(origin);await finder.page.getByRole('button',{name:'I found something',exact:true}).first().click();dialog=finder.page.getByRole('dialog');await finder.context.setOffline(true);
  await dialog.getByLabel('Item name').fill('Offline yellow backpack');await dialog.getByLabel('Approximate location').fill('East gate');await dialog.locator('input[type=file][multiple]').setInputFiles({name:'offline.png',mimeType:'image/png',buffer:fs.readFileSync('tests/fixtures/sample.png')});await expect(dialog.getByRole('img',{name:'Upload 1',exact:true})).toBeVisible();await dialog.getByRole('button',{name:'Publish report',exact:true}).click();await expect(finder.page.getByRole('region',{name:'Report submission queue'})).toContainText('Saved locally · waiting to upload');
+ await expect(finder.page.getByText('Photos uploaded: 0/1')).toBeVisible();
  await finder.context.setOffline(false);const queue=finder.page.getByRole('region',{name:'Report submission queue'});await expect(queue.locator('article').filter({hasText:'Offline yellow backpack'})).toContainText('Successfully submitted');
  assert.equal(sql.prepare("SELECT count(*) AS n FROM reports WHERE title='Offline yellow backpack'").get().n,1);
  const uploaded=sql.prepare("SELECT images FROM reports WHERE title='Offline yellow backpack'").get();assert.match(JSON.parse(uploaded.images)[0],/^\/api\/media\//);

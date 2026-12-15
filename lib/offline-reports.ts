@@ -14,7 +14,7 @@ export async function releaseUnusedPhotos(userId:string,candidates:string[]=[]){
  const db=await database();try{await new Promise<void>((resolve,reject)=>{
   const tx=db.transaction(['reports','photos'],'readwrite'),reports=tx.objectStore('reports').getAll(),photos=tx.objectStore('photos').getAll();
   let read=0;const cleanup=()=>{if(++read!==2)return;const keep=new Set<string>();
-   for(const row of reports.result as Row[])if(row.userId===userId)for(const image of row.payload.images||[])keep.add(image);
+   for(const row of reports.result as Row[])if(row.userId===userId)for(const image of [...(row.payload.images||[]),...(row.state==='submitted'?[]:row.localPhotos||[])])keep.add(image);
    try{for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(!key?.startsWith('lf-report-draft-v2:'+userId+':'))continue;const draft=JSON.parse(localStorage.getItem(key)||'null');if(!draft||draft.created+7*86400000<=Date.now())continue;for(const image of draft.data?.images||[])keep.add(image);}}
    catch{return;} // Never reclaim photos when another saved draft cannot be inspected.
    const selected=new Set(candidates);for(const photo of photos.result as Row[])if(photo.userId===userId&&!keep.has(photo.id)&&(selected.has(photo.id)||photo.created<Date.now()-7*86400000))tx.objectStore('photos').delete(photo.id);
@@ -43,15 +43,26 @@ export async function enqueueReport(userId:string,payload:Row){
  const existing=await store('reports','readonly',s=>s.get(id));if(existing){if(existing.userId!==userId)throw Error('This draft belongs to another account.');return existing;}
  const db=await database();let result:Row=entry;try{await new Promise<void>((resolve,reject)=>{const tx=db.transaction('reports','readwrite'),s=tx.objectStore('reports'),r=s.get(id);let reason='';r.onsuccess=()=>{if(!sameEpoch(userId,epoch)){reason='This account changed. Open the report again.';tx.abort();return;}if(r.result){if(r.result.userId!==userId){reason='This draft belongs to another account.';tx.abort();return;}result=r.result;}else s.put(entry);};tx.oncomplete=()=>resolve();tx.onerror=tx.onabort=()=>reject(Error(reason||'Could not save the report queue.'));});}finally{db.close();}window.dispatchEvent(new Event('lf-queue'));return result;
 }
-async function claim(id:string,userId:string){const epoch=offlineAccountEpoch(userId),db=await database();try{return await new Promise<Row|null>((resolve,reject)=>{const tx=db.transaction('reports','readwrite'),s=tx.objectStore('reports'),r=s.get(id);let row:Row|null=null;r.onsuccess=()=>{const found=r.result;if(sameEpoch(userId,epoch)&&found?.userId===userId&&(!found.epoch||found.epoch===epoch)&&found.state!=='submitted'&&found.leaseUntil<Date.now()&&found.next<=Date.now()){row={...found,epoch,lease:crypto.randomUUID(),leaseUntil:Date.now()+180000,state:'uploading'};s.put(row);}};tx.oncomplete=()=>resolve(row);tx.onerror=()=>reject(Error('Could not read the offline queue.'));});}finally{db.close();}}
-export async function sendQueuedReport(id:string,userId:string){
- if(!navigator.onLine)return null;const row=await claim(id,userId);if(!row)return null;
+async function claim(id:string,userId:string,reconnect:boolean){const epoch=offlineAccountEpoch(userId),db=await database();try{return await new Promise<Row|null>((resolve,reject)=>{const tx=db.transaction('reports','readwrite'),s=tx.objectStore('reports'),r=s.get(id);let row:Row|null=null;r.onsuccess=()=>{const found=r.result;if(sameEpoch(userId,epoch)&&found?.userId===userId&&(!found.epoch||found.epoch===epoch)&&(found.state==='waiting'||found.state==='uploading')&&found.leaseUntil<Date.now()&&(found.next<=Date.now()||(reconnect&&found.interrupted))){row={...found,epoch,lease:crypto.randomUUID(),leaseUntil:Date.now()+180000,state:'uploading'};s.put(row);}};tx.oncomplete=()=>resolve(row);tx.onerror=()=>reject(Error('Could not read the offline queue.'));});}finally{db.close();}}
+export async function sendQueuedReport(id:string,userId:string,reconnect=false){
+ if(!navigator.onLine)return null;const row=await claim(id,userId,reconnect);if(!row)return null;
+ window.dispatchEvent(new Event('lf-queue'));
  try{
   const session=await api('me');if(session.user?.id!==userId)throw new RequestError('Sign in to the account that saved this report.','',401);
-  for(let i=0;i<row.payload.images.length;i++)if(row.payload.images[i].startsWith('local-photo:')){row.payload.images[i]=await uploadLocalPhoto(row.payload.images[i],userId);row.leaseUntil=Date.now()+180000;if(!await checkpoint(row))return null;}
+  for(let i=0;i<row.payload.images.length;i++)if(row.payload.images[i].startsWith('local-photo:')){
+   if(!navigator.onLine)throw new RequestError('Connection lost. Upload will resume when you reconnect.');
+   const remote=await uploadLocalPhoto(row.payload.images[i],userId);
+   if(typeof remote!=='string'||!/^\/api\/media\/[a-f0-9-]+\.(jpg|png|webp)$/.test(remote))
+      throw new RequestError('Photo upload could not be confirmed.');
+   row.payload.images[i]=remote;
+   row.leaseUntil=Date.now()+180000;
+   if(!await checkpoint(row))return null;
+   window.dispatchEvent(new Event('lf-queue'));
+  }
   if(!await checkpoint(row))return null;
   const result=await api('reports',row.payload,'POST',userId);row.state='submitted';row.reportId=result.id;row.error='';row.leaseUntil=0;if(!await checkpoint(row))return null;await releaseUnusedPhotos(userId,row.localPhotos||[]).catch(()=>{});return result;
- }catch(e){const error=e as RequestError;row.attempts++;row.state=error.status>=400&&error.status<500&&error.status!==429?'needs-attention':'waiting';row.error=error.message;row.next=Date.now()+Math.min(300000,5000*2**Math.min(row.attempts,6));row.leaseUntil=0;await checkpoint(row);return null;}
+ }catch(e){const error=e as RequestError;row.attempts++;row.interrupted=!error.status||error.status===408;
+ row.state=error.status>=400&&error.status<500&&![408,429].includes(error.status)?'needs-attention':'waiting';row.error=row.interrupted?'Connection lost. Upload will resume when you reconnect.':error.message;row.next=Date.now()+Math.min(300000,5000*2**Math.min(row.attempts,6));row.leaseUntil=0;await checkpoint(row);return null;}
  finally{window.dispatchEvent(new Event('lf-queue'));}
 }
 async function changeQueued(id:string,userId:string,remove:boolean){const epoch=offlineAccountEpoch(userId),db=await database();try{return await new Promise<Row|null>((resolve,reject)=>{const tx=db.transaction('reports','readwrite'),s=tx.objectStore('reports'),r=s.get(id);let row:Row|null=null,reason='';r.onsuccess=()=>{const found=r.result;if(found?.userId!==userId||!sameEpoch(userId,epoch))return;if(found.leaseUntil>Date.now()){reason='Wait for the current upload to finish before changing it.';tx.abort();return;}row=found;if(remove)s.delete(id);else s.put({...found,epoch,next:0,state:'waiting'});};tx.oncomplete=()=>resolve(row);tx.onerror=tx.onabort=()=>reject(Error(reason||'Could not update the saved report.'));});}finally{db.close();}}
