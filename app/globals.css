@@ -91,6 +91,22 @@
 .tag-panel img{background:white;max-width:100%;height:auto;justify-self:center;border-radius:10px}
 .recovery-lead{border-top:1px solid var(--line);padding-top:12px;margin-bottom:8px}
 .recovery-lead p{margin:0}
+.atlas-toggle,.atlas-top,.atlas-key,.atlas-place{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.atlas-toggle small,.atlas-top p{color:var(--muted);font-size:13px;margin:0}
+.atlas-toggle .button,.item-atlas button,.item-atlas .text-button{min-height:44px;white-space:normal;overflow-wrap:anywhere}
+.atlas-toggle .button[aria-pressed=true],.area-select[aria-pressed=true]{background:var(--teal);color:var(--surface)}
+.item-atlas{border:1px solid var(--line);border-radius:18px;background:var(--surface);padding:clamp(12px,2vw,22px)}
+.atlas-top,.atlas-place{justify-content:space-between}
+.atlas-canvas{height:clamp(290px,48vh,480px);border-radius:14px;z-index:0;isolation:isolate;margin:12px 0;background:#e4ece9;color-scheme:light}
+.item-atlas .lost{--pin:#a4402e}.item-atlas .found{--pin:#146359}.item-atlas .mixed{--pin:#4e4b86}
+.atlas-canvas .area-pin{display:grid;place-items:center;font:bold 15px Arial;color:#fff;background:var(--pin);border:3px solid #fff;box-shadow:0 2px 7px #1235;border-radius:50%}
+.atlas-canvas .area-pin:focus-visible{outline:3px solid #142d2f}
+.atlas-canvas .leaflet-control-attribution{background:#fff;color:#333}.atlas-canvas .leaflet-control-attribution a{color:#005578}
+.atlas-key{margin:10px 0 16px;font-size:13px}.atlas-key span:before{content:'';display:inline-block;width:10px;height:10px;background:var(--pin);border-radius:50%;margin-right:5px}
+.atlas-row{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:start;padding:8px 0;border-top:1px solid var(--line)}
+.atlas-row>div{display:grid;min-width:0}.atlas-row .text-button,.atlas-place .text-button{justify-content:flex-start;text-align:left;margin:0;max-width:100%}
+.area-select{padding:6px 12px;border:1px solid var(--line);background:var(--soft);border-radius:10px;font-weight:600}
+.atlas-place{border-top:1px solid var(--line);gap:0 12px}.atlas-list{margin-bottom:14px}
 .claim-check{border:1px solid var(--line);border-left:4px solid var(--coral);background:var(--soft);color:var(--ink);padding:16px;border-radius:12px;margin:14px 0;overflow-wrap:anywhere}
 .claim-check strong{display:flex;gap:8px;align-items:center}.claim-check ul{list-style:disc;margin:8px 0;padding-left:20px}.claim-check p{margin:0}
 .recovery-box [role=alert],.tag-panel [role=alert]{color:var(--ink);font-weight:600}

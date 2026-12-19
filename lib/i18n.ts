@@ -6,6 +6,20 @@ export function useLanguage(){return useSyncExternalStore(fn=>{listeners.add(fn)
 export function restoreLanguage(){try{const saved=localStorage.getItem('lf-language');if(saved==='hi'||saved==='mr'||saved==='en')setLanguage(saved);}catch{}}
 // Translate interface text, never user reports or private evidence without consent.
 export const messages:Record<string,[string,string]>={
+ 'Show map':['नक्शा देखें','नकाशा पाहा'],
+ 'Show list':['सूची देखें','यादी पाहा'],
+ 'Loading map…':['नक्शा खुल रहा है…','नकाशा उघडत आहे…'],
+ 'Opening the map shares the viewed area with OpenStreetMap.':['नक्शा खोलने पर दिखने वाला क्षेत्र OpenStreetMap से साझा होगा।','नकाशा उघडल्यावर दिसणारा परिसर OpenStreetMap सह शेअर होईल.'],
+ 'Report map':['रिपोर्ट का नक्शा','नोंदींचा नकाशा'],
+ 'Area':['क्षेत्र','परिसर'],
+ 'reports':['रिपोर्ट','नोंदी'],
+ 'Both':['दोनों','दोन्ही'],
+ 'Approximate areas on this page':['इस पृष्ठ के अनुमानित स्थान','या पानावरील अंदाजे ठिकाणे'],
+ 'Choose a pin to see reports within 200 m.':['200 मीटर के अंदर की रिपोर्ट के लिए पिन चुनें।','200 मीटरमधील नोंदींसाठी पिन निवडा.'],
+ 'Fit all pins':['सभी पिन देखें','सर्व पिन पाहा'],
+ 'Some map tiles could not load. You can still use the report list.':['पूरा नक्शा नहीं खुला। रिपोर्ट सूची देखें।','संपूर्ण नकाशा उघडला नाही. नोंदींची यादी पाहा.'],
+ 'No map pins on this page. You can still check the listed places.':['इस पृष्ठ पर कोई पिन नहीं है। नीचे दिए स्थान देखें।','या पानावर पिन नाहीत. खालील ठिकाणे पाहा.'],
+ 'Places without pins':['बिना पिन के स्थान','पिन नसलेली ठिकाणे'],
  'Check before approving':['मंज़ूरी से पहले जाँचें','मंजुरीपूर्वी तपासा'],
  'The claim uses only words from the public listing.':['दावे में केवल सार्वजनिक रिपोर्ट के शब्द हैं।','दाव्यात फक्त सार्वजनिक नोंदीतील शब्द आहेत.'],
  'The claim gives very few distinct details.':['दावे में पहचान की जानकारी बहुत कम है।','दाव्यात ओळख पटवणारे तपशील फार कमी आहेत.'],
