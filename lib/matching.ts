@@ -10,6 +10,7 @@ export type Matchable = {
     date: string;
     location: string;
     status: string;
+    referenceImage?: number | boolean;
 };
 // This is a similarity score, never a probability or proof of ownership.
 export const STRONG_MATCH_THRESHOLD = 75;
@@ -29,11 +30,27 @@ export function similarityLabel(score: number, factors = 0) {
     if (!Number.isFinite(score) || factors < 2) return 'Insufficient Information';
     return isStrongMatch(score) ? 'High Similarity' : score >= 40 ? 'Medium Similarity' : 'Low Similarity';
 }
-const tokens = (s: string) => new Set(s.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, ' ').split(/\s+/).filter(w => w.length > 2 && !['the', 'and', 'with', 'lost', 'found', 'near', 'this', 'that', 'item'].includes(w)));
-const genericWords = new Set(['small','large','household','object','thing','something','belonging','belongings','campus','library','college','university','school','place','please','help','return','missing','someone','somebody']);
+const ignoredWords = new Set([
+    'the','and','with','lost','found','near','this','that','item',
+    'मिला','मिली','मिले','खोया','खोई','गया','गई','पास','और','में','साथ',
+    'सापडला','सापडली','सापडले','हरवला','हरवली','हरवले','जवळ','आहे','आणि','मध्ये',
+]);
+function tokens(s: string) {
+    // Keep vowel signs and other combining marks with the word, never as a token on their own.
+    const words = s.toLowerCase().normalize('NFC').match(/[\p{L}\p{N}][\p{L}\p{N}\p{M}]*/gu) ?? [];
+    return new Set(words.filter(w => w.length > 2 && !ignoredWords.has(w)));
+}
+const genericWords = new Set([
+    'small','large','household','object','thing','something','belonging','belongings','campus','library','college','university','school','place','please','help','return','missing','someone','somebody',
+    'वस्तु','वस्तू','चीज','सामान','कुछ','काही','काहीतरी','गुम','कृपया','मदद','मदत',
+    'कॉलेज','परिसर','परिसरात','कॅम्पस','कैंपस','स्कूल','शाळा','पुस्तकालय','ग्रंथालय','वाचनालय',
+]);
+export function hasSpecificWording(r: Pick<Matchable,'title'|'description'>) {
+    return [...tokens(r.title + ' ' + r.description)].some(word => !genericWords.has(word));
+}
 export function hasItemIdentity(r: Pick<Matchable,'category'|'colour'|'brand'|'title'|'description'>) {
     return r.category !== 'Other' || !!r.colour.trim() || !!r.brand.trim() ||
-        [...tokens(r.title + ' ' + r.description)].some(word => !genericWords.has(word));
+        hasSpecificWording(r);
 }
 export function descriptionScore(a: Matchable, b: Matchable) {
     const at = tokens(a.title + ' ' + a.description), bt = tokens(b.title + ' ' + b.description);

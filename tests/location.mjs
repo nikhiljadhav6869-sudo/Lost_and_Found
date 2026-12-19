@@ -18,6 +18,21 @@ assert.equal(match(a,distant).score,0);
 assert.ok(!match(a,distant).reasons.some(r=>/location/i.test(r)));
 assert.ok(!match(a,{...b,location:'Street 520 Library'}).reasons.some(r=>/location/i.test(r)));
 assert.ok(match({...a,location:'Central Library Pune'},{...b,location:'Pune Library'}).reasons.includes('Overlapping location'));
+// Vowel signs must stay attached to their letters in both descriptions and landmarks.
+for (const [title, location] of [['Green bag', 'Library'], ['हरी बैग', 'पुणे'], ['हिरवी बॅग', 'पुणे']]) {
+    const lost = {...a, title, location, description:'', brand:''};
+    const found = {...lost, id:b.id, type:'found', title:title + '!'};
+    assert.equal(match(lost, found).score, 90, title);
+    assert.equal(match(lost, {...found, location:'Other town'}).score, 80, title);
+    assert.equal(match(lost, {...found, title:'Phone'}).score, 65, title);
+}
+assert.ok(match({...a, title:'घड़ी', description:''}, {...b, title:'घड़ी', description:''}).reasons.includes('Shared description details'));
+for (const title of ['वस्तु मिली है', 'वस्तू सापडली आहे', 'ििि']) {
+    const vague = {...a, title, description:'', category:'Other', brand:'', colour:''};
+    const vector = {model:MODEL_VERSION, textVector:'[1,0]', imageVector:'[1,0]'};
+    assert.ok(multimodal(vague, {...vague, id:b.id, type:'found'}, vector, vector).score <= 75, title);
+}
+console.log('PASS Hindi and Marathi reports, typed landmarks, equivalent spellings and vague alert limits');
 assert.ok(distanceKm({latitude:0,longitude:179.999},{latitude:0,longitude:-179.999})<1);
 console.log('PASS rounded coordinates, safe Google Maps links and distance-based location matching');
 
