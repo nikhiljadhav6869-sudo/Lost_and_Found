@@ -28,6 +28,7 @@ jobs:
       - run: npm run test:auth
       - run: npm run test:storage
       - run: npm run test:intelligence
+      - run: npm run test:recovery
       - run: npm run test:request
       - run: npm run test:backup-storage
       - run: node tests/service-health.mjs
@@ -37,6 +38,7 @@ jobs:
       - run: npm run test:college-browser
       - run: node tests/college-browser.mjs --webkit
       - run: npm run test:browser
+      - run: npm run test:recovery-browser
       - run: node tests/browser.mjs --webkit
 
   models:

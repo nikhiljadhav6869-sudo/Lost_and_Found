@@ -75,3 +75,20 @@
 .product-reference{margin:16px 0}.product-reference-fields{display:grid;gap:12px;border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:12px}.product-reference-fields .button{white-space:normal;height:auto;min-height:44px}.reference-label{display:block;font-size:13px;font-weight:600;color:var(--ink);padding:6px 0}.product-reference-fields input{min-width:0;width:100%;box-sizing:border-box}
 .footer-links{display:flex;align-items:center;gap:14px;margin-left:auto}.footer-links a{font-size:10px;color:var(--teal);font-weight:650;text-decoration:none}.footer-links a:hover{text-decoration:underline}@media(max-width:680px){.footer-links{width:100%;margin-left:0}}
 .push-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.push-actions button{min-height:44px;white-space:normal}
+
+.recovery-box{border:1px solid var(--line);border-radius:18px;background:var(--soft);padding:clamp(14px,3vw,24px);margin:18px 0;color:var(--ink);overflow-wrap:anywhere}
+.recovery-box h2,.recovery-box h3{display:flex;align-items:center;gap:10px;margin:0 0 8px;color:var(--ink)}
+.recovery-box p,.tag-panel p{color:var(--muted);font-size:15px;line-height:1.55;margin:8px 0 14px}
+.recovery-box form,.tag-row{display:flex;align-items:end;gap:12px;flex-wrap:wrap}
+.recovery-box form{margin-bottom:16px}
+.recovery-box label,.tag-panel label{display:grid;gap:8px;flex:1 1 200px;min-width:0;font-weight:600}
+.recovery-box input,.tag-panel select{color:var(--ink);background:var(--surface);border:1px solid var(--line);padding:12px;border-radius:10px;width:100%;min-width:0;font:inherit;font-size:16px}
+.tag-row{border-top:1px solid var(--line);justify-content:space-between;align-items:center;padding:8px 0}
+.tag-row button,.recovery-box button,.tag-panel button{max-width:100%;min-height:44px;white-space:normal;overflow-wrap:anywhere}
+.tag-row button svg{flex-shrink:0}
+.tag-panel,.recovery-lead,.recovery-box[aria-label]{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.tag-panel{width:100%;justify-items:stretch}
+.tag-panel img{background:white;max-width:100%;height:auto;justify-self:center;border-radius:10px}
+.recovery-lead{border-top:1px solid var(--line);padding-top:12px;margin-bottom:8px}
+.recovery-lead p{margin:0}
+.recovery-box [role=alert],.tag-panel [role=alert]{color:var(--ink);font-weight:600}

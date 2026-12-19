@@ -23,6 +23,21 @@ A full-stack community lost-and-found application, with a responsive teal/navy/c
 
 [GitHub repository](https://github.com/nikhiljadhav6869-sudo/Lost_and_Found)
 
+## Finding an item with a personal QR tag
+
+1. Open your dashboard, select **QR tags**, give the item a private label and choose **Create tag**.
+2. Download the PNG, print it and attach it to your item. Check that it opens the right app before using it. The code contains a random link. The private label, name and email stay out of the code.
+3. A finder scans the tag, signs in and selects or creates their own open public found report. They choose **Notify tag owner** to send a link. Scanning alone sends nothing.
+4. Open the in-app notification, check the item and use the private claim process. Anyone can copy a tag. Always verify ownership separately.
+
+You can keep up to 25 tags. **Revoke** disables every copy of a tag and removes its linked alerts. It leaves the finder's report intact.
+
+## Guided recovery
+
+Open one of your active reports and tap **Help me recover this item**. The assistant can suggest a comparison, ask for more detail, search older reports or direct a finder to a pending claim. An answer under **Search only** applies to the current search. Choose **Update details** to edit the report separately. You decide whether to send a claim or accept a return.
+
+The server applies `drizzle/0011_personal_tags.sql` at startup. Use the matching release to restore an encrypted backup. For an older archive, restore with its original release first, then upgrade the restored database.
+
 ## Quick reporting and appearance
 
 Choose **I found something**, enter the item name and approximate location, then publish. Photos, a description, and additional identifying details are optional; the date starts at today and can be edited directly. Lost-item reports still require a public description. All detail fields are visible without an extra section toggle. Signing in resumes the action you selected.

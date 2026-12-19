@@ -18,6 +18,8 @@ const checks=[
  ['Authentication recovery',['tests/auth-recovery.mjs']],
  ['Storage transactions',['tests/storage.mjs']],
  ['Intelligence and search',['tests/intelligence.mjs']],
+ ['Recovery and personal tags',['tests/recovery.mjs']],
+ ['Mobile recovery and tag scanning',['tests/recovery-browser.mjs']],
  ['Connection handling',['tests/request.mjs']],
  ['Backup storage',['tests/backup-storage.mjs']],
  ['Service monitoring',['tests/service-health.mjs']],

@@ -43,6 +43,10 @@ UI labels are High Similarity (internal rank strictly above 75), Medium (40–75
 
 Interactive suggestions and immediate alerts check up to 2,048 recent candidates. After processing the source embedding, the worker also scans older eligible reports in batches. It keeps the strict score above 75, the 200 m rule for two map points and the unique alert reservation for each pair. Larger deployments should measure database traffic and processing time before increasing volume.
 
+## Guided recovery
+
+The assistant checks a finder's pending claims first. Otherwise, it uses the report matcher, drops reports the user marked irrelevant and gives priority to ones marked relevant. Each request keeps three suggestions from up to 2,048 eligible reports. If there are no suggestions, the interface can check up to two more groups automatically. The user can continue with older reports. The assistant can highlight differences or ask for an item name, colour or brand. These temporary answers adjust the public-detail comparison for this search. The original model vectors stay unchanged. No answers are saved to reports or sent as alerts.
+
 ## Search, feedback and limitations
 
 Signed-in users can submit a natural-language description and/or an owned photo. Search jobs and vectors are owner-scoped and expire after 24 hours. Results exclude blocked/hidden/demo reports and show how many eligible reports were compared. Each request scans batches of 128 in report ID order, stopping after 2,048 comparisons or at the first batch boundary after eight seconds. **Compare more reports** continues at the next ID and keeps the best 24 matches seen. A new search picks up any recent edits to previously checked reports. Unattached photos follow the seven-day cleanup policy. Search requests are bounded and rate limited. No worker heartbeat means search submission is disabled with a useful fallback message.
@@ -77,6 +81,12 @@ node ai-worker/evaluate-photos.mjs <directory-containing-obj1__0.png>
 node ai-worker/queue-load.mjs <directory-containing-obj1__0.png>
 ```
 
+## Hindi and Marathi word matching
+
+The public-detail scorer keeps vowel signs and other combining marks attached to words in titles, descriptions and typed landmarks. It normalizes equivalent Unicode spellings before comparing them. It also filters common reporting words and treats selected vague Hindi and Marathi terms as generic. These lists are incomplete.
+
+The regression test in `tests/location.mjs` compares pairs written in the same language. With a matching category, colour, date and landmark, each pair of titles (“Green bag”, “हरी बैग” or “हिरवी बॅग”) scores 90 on public details. This check does not measure translation between languages or real-world AI accuracy. The 200 m limit for two map points and the strict alert threshold above 75 still apply.
+
 ## Generic-report alert safeguard — 4 November 2026
 
 Reports in category Other with no colour/brand and only generic English wording, such as "Small household object" / "Found on campus", are now capped at 75 in both fallback and neural scoring. They remain in discovery but do not trigger the strict >75 alert. The report form asks for identifying details. This is a conservative wording heuristic, not an object detector; it can suppress genuine matches with sparse descriptions and does not cover every language or generic phrase.
@@ -86,3 +96,19 @@ A further evaluation used five additional angles (15, 75, 135, 225 and 315 degre
 Rerunning the original 80 queries with the final safeguard reduced the generic-text false alerts from 900 to zero, while also suppressing all 77 previously alerted genuine pairs. The object-family caption condition was unchanged: 8 genuine alerts, 72 missed pairs and zero false alerts. This tradeoff is intentional: generic wording should not establish a high-similarity notification.
 
 To select evaluation angles, pass comma-separated COIL-20 view indices as the third argument, for example `3,15,27,45,63`. View zero is reserved for the gallery and excluded from queries.
+
+## Close photo matches with short descriptions
+
+With the default weights, the scorer also considers a photo-led score when image cosine reaches 0.94 and text cosine reaches 0.60. Both descriptions need specific words. Categories must match, known colours and brands must agree and the found date must fall within 0–30 days of the loss. Both reports must share a typed location word or have map points within 200 m. Shopping reference images contribute no image score, even if an older vector exists.
+
+The scorer keeps the higher of the original score and 65 points for normalized image similarity, 20 for normalized text similarity and 15 for public details. Valid custom weights skip this adjustment. The alert threshold remains strictly above 75.
+
+The original 80 queries informed tuning. Repeating the five-view checks with short object-family captions gave these results.
+
+| COIL-20 view indices | True alerts / 100 | Missed / 100 | False alerts / 1,900 |
+| --- | ---: | ---: | ---: |
+| 3,15,27,45,63 before adjustment | 8 | 92 | 0 |
+| 3,15,27,45,63 after adjustment | 35 | 65 | 0 |
+| 7,21,33,51,67 after adjustment | 40 | 60 | 0 |
+
+Each updated run included 120 lookalike comparisons. With generic wording, both runs suppressed all alerts, including genuine pairs. The same 20 objects and controlled backgrounds appear in both runs. Performance on real phone photos remains unmeasured. Review ordinary suggestions too, since the alert rule still misses many genuine pairs.
