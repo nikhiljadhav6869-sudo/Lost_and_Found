@@ -4,6 +4,7 @@ import { match, similarityLabel, type Matchable } from './matching';
 import {photoSuggestionRoute} from './photo-suggestions';
 import {requireWorkspace} from './workspaces';
 import {pushRoute} from './push-subscriptions';
+import {personalTags} from './personal-tags';
 import {env} from 'cloudflare:workers';
 type Row = Record<string, any>;
 const reject = (message: string, status = 400): never => { throw Object.assign(new Error(message), { status }); };
@@ -11,6 +12,7 @@ export async function intelligenceAvailable(db: D1Database) {
     return !!await db.prepare("SELECT 1 FROM operations WHERE kind='worker' AND status='ok' AND created>? LIMIT 1").bind(Date.now()-15*60000).first();
 }
 export async function featureRoute(db: D1Database, path: string[], method: string, b: Row, user: Row, url: URL, publicReport: (r: Row) => Row, platform=false) {
+    if(path[0]==='personal-tags') return personalTags(db,path,method,b,user.id);
     const photo=await photoSuggestionRoute(db,path,method,b,user.id);if(photo!==null)return photo;
     const push=await pushRoute(db,path,method,b,user.id,(env as unknown as Row).VAPID_PUBLIC_KEY);if(push!==null)return push;
     const one = (sql: string, ...args: any[]) => db.prepare(sql).bind(...args).first<Row>();

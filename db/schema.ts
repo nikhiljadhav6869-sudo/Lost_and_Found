@@ -1,5 +1,14 @@
 import { sqliteTable, text, integer, uniqueIndex, index, primaryKey } from 'drizzle-orm/sqlite-core';
 import { sql } from 'drizzle-orm';
+export const personalTags=sqliteTable('personal_tags',{
+    id:text('id').primaryKey(),owner:text('owner').notNull().references(()=>user.id,{onDelete:'cascade'}),
+    token:text('token').notNull().unique(),label:text('label').notNull(),created:integer('created').notNull(),
+},t=>[index('personal_tags_owner').on(t.owner,t.created)]);
+export const tagContacts=sqliteTable('tag_contacts',{
+    tagId:text('tagId').notNull().references(()=>personalTags.id,{onDelete:'cascade'}),
+    reportId:text('reportId').notNull().references(()=>reports.id,{onDelete:'cascade'}),
+    notificationId:text('notificationId').notNull().unique(),created:integer('created').notNull(),
+},t=>[primaryKey({columns:[t.tagId,t.reportId]})]);
 export const workspaces=sqliteTable('workspaces',{id:text('id').primaryKey(),name:text('name').notNull(),inviteHash:text('inviteHash'),created:integer('created').notNull()});
 export const workspaceMembers=sqliteTable('workspace_members',{workspaceId:text('workspaceId').notNull().references(()=>workspaces.id),userId:text('userId').notNull().references(()=>user.id),role:text('role',{enum:['student','staff','admin']}).notNull()},t=>[primaryKey({columns:[t.workspaceId,t.userId]})]);
 export const collectionDesks=sqliteTable('collection_desks',{id:text('id').primaryKey(),workspaceId:text('workspaceId').notNull().references(()=>workspaces.id),name:text('name').notNull(),location:text('location').notNull()});
