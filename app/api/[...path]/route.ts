@@ -13,6 +13,7 @@ import { boundedBody } from '../../../lib/body';
 import { maintain } from '../../../lib/maintenance';
 import {workspaceRoute,requireWorkspace,canStaff,digest} from '../../../lib/workspaces';
 import {productDetails,canonicalProductURL} from '../../../lib/product-data';
+import {recoveryPlan} from '../../../lib/recovery';
 export const dynamic = 'force-dynamic';
 type Row = Record<string, any>;
 const db = () => env.DB!;
@@ -34,12 +35,12 @@ async function current(req: Request, sessionHeaders: Headers) {
 const publicReport = (r: Row): Row => { const { privateDetails, textVector, imageVector, model, revision, matchRevision, ...safe } = r; return { ...safe, images: JSON.parse(r.images),productData:r.productData?JSON.parse(r.productData):null }; };
 async function blocked(a: string, b: string) { return !!await one('SELECT 1 FROM blocks WHERE (userId=? AND blocked=?) OR (userId=? AND blocked=?)', a, b, b, a); }
 const reportSchema = z.object({ productData:productDetails.nullable().optional(),referenceImage:z.coerce.boolean().default(false),lostTime:z.string().regex(/^$|^([01][0-9]|2[0-3]):[0-5][0-9]$/).default(''), workspaceId:z.string().uuid().nullable().optional(), submissionId:z.string().uuid().optional(), type: z.enum(['lost', 'found']), title: z.string().trim().min(3).max(100), category: z.string().refine(x => categories.includes(x)), description: z.string().trim().max(2000), colour: z.string().trim().max(50), brand: z.string().trim().max(60), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(x => Number.isFinite(Date.parse(x)) && new Date(x).toISOString().slice(0, 10) === x && x <= new Date().toISOString().slice(0, 10)), location: z.string().trim().min(2).max(100), privateDetails: z.string().trim().max(2000), images: z.array(z.string().max(150)).max(5) }).refine(data => data.type === 'found' || data.description.length >= 10, { path: ['description'], message: 'Describe your lost item in at least 10 characters.' });
-async function* matchingPages(r:Row,fullScan=false) {
+async function* matchingPages(r:Row,fullScan=false, recovery?:{cursor?:Row; page:(rows:Row[])=>void}) {
     if (r.hidden || !['Open','Claim Pending'].includes(r.status)) return;
     const sourceEmbedding=await one('SELECT * FROM embeddings WHERE reportId=? AND revision=?',r.id,r.matchRevision);
     const weights=rankingWeights((env as unknown as Row).MATCH_WEIGHTS);
     const pageSize=sourceEmbedding?128:256;
-    let cursor:Row|undefined, scanned=0;
+    let cursor:Row|undefined=recovery?.cursor, scanned=0;
     // Keep HTTP work bounded. The worker continues through the complete history
     // using the same scoring, visibility and notification transaction guards.
     do {
@@ -50,6 +51,7 @@ async function* matchingPages(r:Row,fullScan=false) {
           ${cursor?'AND (candidate.created,candidate.id)<(?,?)':''}
           ORDER BY candidate.created DESC,candidate.id DESC LIMIT ?`,
           r.workspaceId||null,r.type,r.owner,r.demo,r.owner,r.owner,...(cursor?[cursor.created,cursor.id]:[]),pageSize);
+        recovery?.page(candidates);
         yield candidates.map(b=>{
             const result=multimodal(r as Matchable,b as Matchable,sourceEmbedding as any,b.model?b as any:null,weights);
             return {report:publicReport(b),revision:b.matchRevision,...result,differences:matchDifferences(r as Matchable,b as Matchable),strongMatch:isStrongMatch(result.score)};
@@ -234,6 +236,24 @@ async function handle(req: Request, sessionHeaders: Headers) {
     }
     if(path[0]==='product-extract'&&method==='POST'){
         fail('Automatic product extraction has been removed. Add a reference screenshot and enter the details manually.',410);
+    }
+    if(path[0]==='recovery' && method==='POST'){
+        const clue=z.string().trim().min(2).max(50).regex(/^[\p{L}\p{M}\p{N} .'-]+$/u);
+        const input=z.object({
+            reportId:z.string().uuid(),after:z.string().regex(/^[\w-]{1,100}$/).optional(),
+            clues:z.object({title:clue.optional(),brand:clue.optional(),colour:clue.optional()}).strict().optional()
+        }).strict().parse(b);
+        const source=await one("SELECT * FROM reports WHERE id=? AND owner=? AND demo=0 AND hidden=0 AND status IN ('Open','Claim Pending')",input.reportId,user.id);
+        if(!source)fail('Open one of your active reports first.',404);
+        await requireWorkspace(db(),source.workspaceId,user.id,admin);
+        const cursor=input.after?await one(`SELECT id,created FROM reports WHERE id=? AND workspaceId IS ? AND demo=0
+            AND hidden=0 AND type!=? AND owner!=? AND status IN ('Open','Claim Pending')
+            AND NOT EXISTS(SELECT 1 FROM blocks WHERE (userId=? AND blocked=reports.owner) OR (userId=reports.owner AND blocked=?))`,
+            input.after,source.workspaceId,source.type,user.id,user.id,user.id):undefined;
+        if(input.after&&!cursor) fail('Reports changed. Start a new search.',409);
+        // Answers adjust only this search. Never write them to the report, worker queue or notifications.
+        const query={...source,...input.clues};
+        return recoveryPlan(db(),query,user.id,tracker=>matchingPages(query,false,{...tracker,cursor:cursor||undefined}));
     }
     const workspace=await workspaceRoute(db(),path,method,b,user,admin);if(workspace!==null)return workspace;
     const feature = await featureRoute(db(), path, method, b, user, url, publicReport, admin);

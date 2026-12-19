@@ -101,6 +101,14 @@ await a.call('smart-search/'+search.id+'?after=bad%20cursor',undefined,'GET',400
 // A matching pair beyond both synchronous windows still receives an alert
 // when the background worker finishes the report.
 await env.DB.prepare("UPDATE reports SET category='Other',title='Umbrella',description='rain',location='Other',colour='red',brand='other' WHERE id LIKE 'a-test-%'").run();
+const guided=await b.call('recovery',{reportId:lost.id});
+assert.equal(guided.scanned,2048);
+assert.ok(guided.next);
+assert.equal(guided.items.length,0);
+const earlier=await b.call('recovery',{reportId:lost.id,after:guided.next});
+assert.equal(earlier.items[0].report.id,found.id);
+assert.ok(!JSON.stringify(earlier).includes('SECRET'));
+console.log('PASS recovery assistant reaches older eligible reports and excludes private fields');
 await env.DB.prepare("DELETE FROM match_alerts").run();
 await env.DB.prepare("UPDATE embedding_jobs SET state='pending',available=0,attempts=0 WHERE reportId=?").bind(lost.id).run();
 await env.DB.prepare("UPDATE embedding_jobs SET state='skipped' WHERE reportId LIKE 'a-test-%'").run();
