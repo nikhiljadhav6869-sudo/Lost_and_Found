@@ -14,6 +14,7 @@ import { maintain } from '../../../lib/maintenance';
 import {workspaceRoute,requireWorkspace,canStaff,digest} from '../../../lib/workspaces';
 import {productDetails,canonicalProductURL} from '../../../lib/product-data';
 import {recoveryPlan} from '../../../lib/recovery';
+import {reviewEvidence} from '../../../lib/claim-review';
 export const dynamic = 'force-dynamic';
 type Row = Record<string, any>;
 const db = () => env.DB!;
@@ -412,8 +413,17 @@ async function handle(req: Request, sessionHeaders: Headers) {
         if (!c || (c.claimant !== user.id && c.owner !== user.id&&!staff))
             fail('Conversation unavailable.', 403);
         await requireWorkspace(db(),c!.workspaceId,user.id,admin);
-        if (method === 'GET')
-            return { claim: {...c,staff,managed:!!c!.custodyReceived,...(staff?{verificationNotes:(await one('SELECT privateDetails FROM reports WHERE id=?',c!.reportId))?.privateDetails}:{} )}, messages: await all('SELECT id,sender,body,created FROM messages WHERE claimId=? ORDER BY created,id', c!.id), blocked: await blocked(user.id, user.id === c!.owner ? c!.claimant : c!.owner) };
+        if (method === 'GET') {
+            const restricted=await blocked(c!.owner,c!.claimant);
+            const review=c!.status==='Pending'&&!restricted&&!c!.hidden&&
+                (c!.custodyReceived?staff:c!.owner===user.id);
+            const listing=review?await one('SELECT title,description,brand,colour,category,location,date FROM reports WHERE id=?',c!.reportId):null;
+            return {claim:{...c,staff,managed:!!c!.custodyReceived,
+                ...(listing?{reviewFlags:reviewEvidence(c!.evidence,listing)}:{}),
+                ...(staff?{verificationNotes:(await one('SELECT privateDetails FROM reports WHERE id=?',c!.reportId))?.privateDetails}:{})},
+                messages:await all('SELECT id,sender,body,created FROM messages WHERE claimId=? ORDER BY created,id',c!.id),
+                blocked:restricted};
+        }
         // Either participant can leave an arrangement, including after a block
         // or moderation action. A completed return can never be reopened here.
         if(staff&&c!.owner!==user.id&&c!.claimant!==user.id&&(!!path[2]||!['approve','reject'].includes(b.action))&&method!=='GET')fail('Staff can review claims; participants manage their private conversation.',403);

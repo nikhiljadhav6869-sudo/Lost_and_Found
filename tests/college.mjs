@@ -54,6 +54,8 @@ await finder.call('reports/'+found,input,'PATCH',409);
 const claim=(await owner.call('claims',{reportId:found,evidence:'A small blue mark is inside the left pocket.'})).id;
 await outsider.call('claims/'+claim,undefined,'GET',403);
 assert.equal((await staff.call('claims/'+claim)).claim.staff,true);
+assert.deepEqual((await staff.call('claims/'+claim)).claim.reviewFlags,[]);
+for(const person of [owner,finder])assert.ok(!('reviewFlags' in (await person.call('claims/'+claim)).claim));
 await finder.call('claims/'+claim,{action:'approve'},'POST',403);
 await staff.call('claims/'+claim,{action:'approve'});
 await owner.call('claims/'+claim,{action:'confirm'},'POST',409);

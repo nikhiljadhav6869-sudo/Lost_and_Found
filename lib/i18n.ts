@@ -6,6 +6,11 @@ export function useLanguage(){return useSyncExternalStore(fn=>{listeners.add(fn)
 export function restoreLanguage(){try{const saved=localStorage.getItem('lf-language');if(saved==='hi'||saved==='mr'||saved==='en')setLanguage(saved);}catch{}}
 // Translate interface text, never user reports or private evidence without consent.
 export const messages:Record<string,[string,string]>={
+ 'Check before approving':['मंज़ूरी से पहले जाँचें','मंजुरीपूर्वी तपासा'],
+ 'The claim uses only words from the public listing.':['दावे में केवल सार्वजनिक रिपोर्ट के शब्द हैं।','दाव्यात फक्त सार्वजनिक नोंदीतील शब्द आहेत.'],
+ 'The claim gives very few distinct details.':['दावे में पहचान की जानकारी बहुत कम है।','दाव्यात ओळख पटवणारे तपशील फार कमी आहेत.'],
+ 'Check for a link or a request for money or a code. Never share passwords or codes.':['लिंक, पैसे या कोड की माँग से सावधान रहें। पासवर्ड या कोड न दें।','लिंक, पैसे किंवा कोडची मागणी तपासा. पासवर्ड किंवा कोड देऊ नका.'],
+ 'These clues can be wrong. Ask about a hidden mark or the contents before you decide.':['ये संकेत गलत हो सकते हैं। निर्णय से पहले छिपे निशान या अंदर की चीज़ों के बारे में पूछें।','हे संकेत चुकू शकतात. निर्णयापूर्वी लपलेली खूण किंवा आतील वस्तूंबद्दल विचारा.'],
  'report checked':['रिपोर्ट जाँची','नोंद तपासली'],
  'Search only':['केवल खोज के लिए','फक्त शोधासाठी'],
  'Leave out private details':['निजी विवरण न लिखें','खाजगी तपशील लिहू नका'],

@@ -91,4 +91,6 @@
 .tag-panel img{background:white;max-width:100%;height:auto;justify-self:center;border-radius:10px}
 .recovery-lead{border-top:1px solid var(--line);padding-top:12px;margin-bottom:8px}
 .recovery-lead p{margin:0}
+.claim-check{border:1px solid var(--line);border-left:4px solid var(--coral);background:var(--soft);color:var(--ink);padding:16px;border-radius:12px;margin:14px 0;overflow-wrap:anywhere}
+.claim-check strong{display:flex;gap:8px;align-items:center}.claim-check ul{list-style:disc;margin:8px 0;padding-left:20px}.claim-check p{margin:0}
 .recovery-box [role=alert],.tag-panel [role=alert]{color:var(--ink);font-weight:600}
