@@ -28,6 +28,17 @@ try{
  await staff.page.getByLabel('Period',{exact:true}).selectOption('7');
  await expect(staff.page.locator('.metrics-grid')).toBeVisible();
  await checkAccessibility(staff.page,'college-dashboard');
+ await staff.page.getByText('Edit collection instructions',{exact:true}).click();
+ await staff.page.getByLabel('Pickup hours and instructions for members').fill('Collect at the library between 9 and 5.');
+ await staff.page.getByRole('button',{name:'Save instructions'}).click();
+ await expect(staff.page.locator('.workspace-card').filter({hasText:'Collect at the library'})).toBeVisible();
+ await staff.page.getByText('Membership and invitations',{exact:true}).click();
+ await staff.page.getByLabel('Invitation lifetime').selectOption('1');
+ await staff.page.getByRole('button',{name:'Create new student invitation'}).click();
+ await staff.page.getByRole('button',{name:'Revoke invitation'}).click();
+ await staff.page.getByRole('button',{name:'Confirm revocation'}).click();
+ await expect(staff.page.getByRole('button',{name:'Revoke invitation'})).toHaveCount(0);
+ await staff.page.getByText('Membership and invitations',{exact:true}).click();
  const downloading=staff.page.waitForEvent('download');await staff.page.getByRole('button',{name:'Download printable QR poster'}).click();const download=await downloading;const poster=fs.readFileSync(await download.path(),'utf8');assert.match(poster,/<svg x="147" y="260" width="500" height="500"[^>]*viewBox=/);assert.ok(poster.includes('Campus UI'));
  await api(staff,'workspaces/'+wid+'/members',{email:finder.email,role:'student'});await api(staff,'workspaces/'+wid+'/members',{email:owner.email,role:'student'});
  await finder.page.goto(origin+'/?college='+wid+'&desk='+desk.id+'&reportType=found');let dialog=finder.page.getByRole('dialog');await expect(dialog.getByLabel('Approximate location')).toHaveValue('Library entrance');

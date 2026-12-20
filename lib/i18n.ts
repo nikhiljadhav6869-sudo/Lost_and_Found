@@ -6,6 +6,16 @@ export function useLanguage(){return useSyncExternalStore(fn=>{listeners.add(fn)
 export function restoreLanguage(){try{const saved=localStorage.getItem('lf-language');if(saved==='hi'||saved==='mr'||saved==='en')setLanguage(saved);}catch{}}
 // Translate interface text, never user reports or private evidence without consent.
 export const messages:Record<string,[string,string]>={
+ 'Collection instructions':['वस्तु लेने के निर्देश','वस्तू घेण्याच्या सूचना'],
+ 'Edit collection instructions':['वस्तु लेने के निर्देश बदलें','वस्तू घेण्याच्या सूचना बदला'],
+ 'Pickup hours and instructions for members':['सदस्यों के लिए समय और निर्देश','सदस्यांसाठी वेळ आणि सूचना'],
+ 'Visible to all members. Leave out private storage locations and personal details.':['सभी सदस्य देख सकते हैं। निजी जानकारी या भंडारण स्थान न लिखें।','सर्व सदस्यांना दिसते. खाजगी माहिती किंवा साठवणीचे ठिकाण लिहू नका.'],
+ 'Save instructions':['निर्देश सहेजें','सूचना जतन करा'],
+ 'Invitation lifetime':['निमंत्रण की अवधि','निमंत्रण कालावधी'],
+ '24 hours':['24 घंटे','24 तास'],
+ 'Invitation expiry':['निमंत्रण की समाप्ति','निमंत्रणाची मुदत'],
+ 'Older invitation with no expiry. Replace it to set an expiry.':['पुराने निमंत्रण की अवधि तय नहीं है। नया निमंत्रण बनाएँ।','जुन्या निमंत्रणाची मुदत ठरलेली नाही. नवीन निमंत्रण तयार करा.'],
+ 'Revoke invitation':['निमंत्रण रद्द करें','निमंत्रण रद्द करा'],
  'Checking this photo on your device…':['आपके उपकरण पर फ़ोटो की जाँच हो रही है…','तुमच्या उपकरणावर फोटो तपासत आहोत…'],
  'Possible private text covered':['संभवतः निजी जानकारी ढक दी गई है','संभाव्य खाजगी मजकूर झाकला आहे'],
  'Automatic check unavailable':['स्वचालित जाँच उपलब्ध नहीं','स्वयंचलित तपासणी उपलब्ध नाही'],

@@ -9,7 +9,7 @@ export const tagContacts=sqliteTable('tag_contacts',{
     reportId:text('reportId').notNull().references(()=>reports.id,{onDelete:'cascade'}),
     notificationId:text('notificationId').notNull().unique(),created:integer('created').notNull(),
 },t=>[primaryKey({columns:[t.tagId,t.reportId]})]);
-export const workspaces=sqliteTable('workspaces',{id:text('id').primaryKey(),name:text('name').notNull(),inviteHash:text('inviteHash'),created:integer('created').notNull()});
+export const workspaces=sqliteTable('workspaces',{id:text('id').primaryKey(),name:text('name').notNull(),inviteHash:text('inviteHash'),inviteExpires:integer('inviteExpires'),collectionGuide:text('collectionGuide').notNull().default(''),created:integer('created').notNull()});
 export const workspaceMembers=sqliteTable('workspace_members',{workspaceId:text('workspaceId').notNull().references(()=>workspaces.id),userId:text('userId').notNull().references(()=>user.id),role:text('role',{enum:['student','staff','admin']}).notNull()},t=>[primaryKey({columns:[t.workspaceId,t.userId]})]);
 export const collectionDesks=sqliteTable('collection_desks',{id:text('id').primaryKey(),workspaceId:text('workspaceId').notNull().references(()=>workspaces.id),name:text('name').notNull(),location:text('location').notNull()});
 export const custody=sqliteTable('custody',{reportId:text('reportId').primaryKey().references(()=>reports.id),deskId:text('deskId').notNull().references(()=>collectionDesks.id),storage:text('storage').notNull(),receivedBy:text('receivedBy').notNull().references(()=>user.id),receivedFrom:text('receivedFrom').notNull(),receivedAt:integer('receivedAt').notNull(),returnedAt:integer('returnedAt')});

@@ -64,18 +64,39 @@ export async function workspaceRoute(db:D1Database,path:string[],method:string,b
   const id=crypto.randomUUID();await db.batch([db.prepare('INSERT INTO workspaces(id,name,created) VALUES(?,?,?)').bind(id,input.name,Date.now()),db.prepare("INSERT INTO workspace_members(workspaceId,userId,role) VALUES(?,?,'admin')").bind(id,target.id),audit(id,'workspace-created')]);return {id};
  }
  if(path[1]==='join'&&method==='POST'){
-  const code=z.string().min(20).max(100).parse(b.code),workspace=await one('SELECT id FROM workspaces WHERE inviteHash=?',await digest(code));
-  if(!workspace)reject('This invitation is invalid.',400);
+  const code=z.string().min(20).max(100).parse(b.code),hash=await digest(code);
   if(!user.emailVerified)reject('Verify your email before joining a college.',403);
-  await db.batch([db.prepare("INSERT OR IGNORE INTO workspace_members(workspaceId,userId,role) VALUES(?,?,'student')").bind(workspace.id,user.id),audit(workspace.id,'member-joined')]);return {id:workspace.id};
+  const time=Date.now();
+  const [joined,,valid]=await db.batch([
+   db.prepare("INSERT OR IGNORE INTO workspace_members(workspaceId,userId,role) SELECT id,?,'student' FROM workspaces WHERE inviteHash=? AND (inviteExpires IS NULL OR inviteExpires>?)").bind(user.id,hash,time),
+   db.prepare("INSERT INTO handover_events(id,workspaceId,actor,event,created) SELECT ?,id,?,'member-joined',? FROM workspaces WHERE inviteHash=? AND changes()=1").bind(crypto.randomUUID(),user.id,time,hash),
+   db.prepare('SELECT id FROM workspaces WHERE inviteHash=? AND (inviteExpires IS NULL OR inviteExpires>?)').bind(hash,time)
+  ]);
+  if(!valid.results.length)reject('This invitation is invalid or expired.',400);
+  return {id:(valid.results[0] as Row).id,joined:!!joined.meta.changes};
  }
  const wid=path[1];await requireWorkspace(db,wid,user.id,platform);
  const role=platform?'platform':await memberRole(db,wid,user.id),admin=platform||role==='admin',staff=admin||role==='staff';
- const workspace=await one('SELECT id,name FROM workspaces WHERE id=?',wid);if(!workspace)reject('College unavailable.',404);
+ const workspace=await one('SELECT id,name,collectionGuide'+(admin?',inviteExpires,inviteHash IS NOT NULL AS hasInvite':'')+' FROM workspaces WHERE id=?',wid);if(!workspace)reject('College unavailable.',404);
+ if(path[2]==='guide'&&method==='POST'){
+  if(!admin)reject('College administrator access required.');
+  const guide=z.string().trim().max(500).parse(b.collectionGuide);
+  await db.batch([db.prepare('UPDATE workspaces SET collectionGuide=? WHERE id=?').bind(guide,wid),audit(wid,'collection-guide-updated')]);
+  return {ok:true};
+ }
  if(path[2]==='desks'&&method==='GET')return {desks:await all('SELECT id,name,location FROM collection_desks WHERE workspaceId=? ORDER BY name',wid)};
  if(!path[2]&&method==='GET')return {workspace,role,counts:await one("SELECT count(*) AS reports,(SELECT count(*) FROM claims c JOIN reports r ON r.id=c.reportId WHERE r.workspaceId=reports.workspaceId AND r.hidden=0 AND c.status='Pending') AS pending,coalesce(sum(status='Returned'),0) AS returned FROM reports WHERE workspaceId=? AND demo=0 AND hidden=0",wid),matched:await one('SELECT count(DISTINCT r.id) AS count FROM reports r JOIN match_alerts m ON r.id=m.reportA OR r.id=m.reportB WHERE r.workspaceId=? AND r.hidden=0',wid),desks:await all('SELECT id,name,location FROM collection_desks WHERE workspaceId=?',wid),...(staff?{reports:await all('SELECT r.id,r.title,r.type,r.status,k.storage,k.receivedBy,k.deskId FROM reports r LEFT JOIN custody k ON k.reportId=r.id WHERE r.workspaceId=? AND r.hidden=0 ORDER BY r.created DESC LIMIT 100',wid),claims:await all("SELECT c.id,c.reportId,c.status,c.evidence,r.title FROM claims c JOIN reports r ON r.id=c.reportId JOIN custody k ON k.reportId=r.id WHERE r.workspaceId=? AND r.hidden=0 AND c.status IN ('Pending','Approved') ORDER BY c.created LIMIT 100",wid),history:await all('SELECT e.id,e.event,e.reportId,e.actor,e.recipient,e.detail,e.created FROM handover_events e WHERE e.workspaceId=? ORDER BY e.created DESC LIMIT 100',wid)}:{}),...(admin?{members:await all('SELECT m.userId,m.role,u.name FROM workspace_members m JOIN user u ON u.id=m.userId WHERE m.workspaceId=?',wid)}:{})};
  if(path[2]==='invite'&&method==='POST'){
-  if(!admin)reject('College administrator access required.');const code=crypto.randomUUID()+crypto.randomUUID();await db.batch([db.prepare('UPDATE workspaces SET inviteHash=? WHERE id=?').bind(await digest(code),wid),audit(wid,'invitation-rotated')]);return {code};
+  if(!admin)reject('College administrator access required.');
+  const days=z.union([z.literal(1),z.literal(7),z.literal(30)]).default(7).parse(b.days);
+  const code=crypto.randomUUID()+crypto.randomUUID(),expires=Date.now()+days*86400000;
+  await db.batch([db.prepare('UPDATE workspaces SET inviteHash=?,inviteExpires=? WHERE id=?').bind(await digest(code),expires,wid),audit(wid,'invitation-rotated')]);
+  return {code,expires};
+ }
+ if(path[2]==='revoke-invite'&&method==='POST'){
+  if(!admin)reject('College administrator access required.');
+  await db.batch([db.prepare('UPDATE workspaces SET inviteHash=NULL,inviteExpires=NULL WHERE id=?').bind(wid),audit(wid,'invitation-revoked')]);
+  return {ok:true};
  }
  if(path[2]==='members'&&method==='POST'){
   if(!admin)reject('College administrator access required.');const input=z.object({email:z.string().email(),role:z.enum(['student','staff','admin'])}).parse(b);
