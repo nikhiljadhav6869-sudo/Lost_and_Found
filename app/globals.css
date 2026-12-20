@@ -91,6 +91,8 @@
 .tag-panel img{background:white;max-width:100%;height:auto;justify-self:center;border-radius:10px}
 .recovery-lead{border-top:1px solid var(--line);padding-top:12px;margin-bottom:8px}
 .recovery-lead p{margin:0}
+.photo-check{display:grid;gap:10px;padding:15px;background:var(--soft);border:2px solid var(--teal);border-radius:14px;margin:14px 0;scroll-margin:16px}
+.photo-check img{max-height:260px;width:100%;object-fit:contain}.photo-check button{min-height:44px;white-space:normal}.photo-check p{margin:0}
 .metrics{margin:20px 0;padding:clamp(14px,3vw,26px);border-radius:18px;background:var(--surface);border:1px solid var(--line);color:var(--ink);--found:#226457;--lost:#bc503a}
 [data-theme=dark] .metrics{--found:#76c9af;--lost:#f6a18c}
 .metrics h2,.metrics-controls,.metrics-legend,.metrics-axis{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0 0 14px}

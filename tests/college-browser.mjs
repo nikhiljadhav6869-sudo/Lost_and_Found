@@ -6,6 +6,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {chromium,webkit,expect} from '@playwright/test';
 import {isolate} from './environment.mjs';
 import {checkAccessibility} from './accessibility.mjs';
+import {checkPhotoPrivacy} from './photo-browser.mjs';
 isolate('college-browser');
 const origin='http://127.0.0.1:3005';Object.assign(process.env,{PORT:'3005',HOST:'127.0.0.1',APP_ORIGIN:origin});
 const {server}=await import('../dist/local-server.mjs');
@@ -24,6 +25,8 @@ try{
  await expect(staff.page.getByRole('heading',{name:'Campus UI',exact:true})).toBeVisible();const wid=(await api(staff,'workspaces')).workspaces[0].id;
  await staff.page.getByText('Add a collection desk',{exact:true}).click();await staff.page.getByLabel('Desk name',{exact:true}).fill('Library help desk');await staff.page.getByLabel('Public campus location').fill('Library entrance');await staff.page.getByRole('button',{name:'Add desk',exact:true}).click();await expect(staff.page.getByText('Library help desk',{exact:true}).first()).toBeVisible();
  const desk=(await api(staff,'workspaces/'+wid+'/desks')).desks[0];
+ await staff.page.getByLabel('Period',{exact:true}).selectOption('7');
+ await expect(staff.page.locator('.metrics-grid')).toBeVisible();
  await checkAccessibility(staff.page,'college-dashboard');
  const downloading=staff.page.waitForEvent('download');await staff.page.getByRole('button',{name:'Download printable QR poster'}).click();const download=await downloading;const poster=fs.readFileSync(await download.path(),'utf8');assert.match(poster,/<svg x="147" y="260" width="500" height="500"[^>]*viewBox=/);assert.ok(poster.includes('Campus UI'));
  await api(staff,'workspaces/'+wid+'/members',{email:finder.email,role:'student'});await api(staff,'workspaces/'+wid+'/members',{email:owner.email,role:'student'});
@@ -35,9 +38,20 @@ try{
  await owner.page.goto(origin+'/?claim='+claim);await owner.page.getByRole('button',{name:'Get a collection code'}).click();const code=await owner.page.locator('.collection-code').innerText();assert.match(code,/^\d{8}$/);await staff.page.getByLabel('Owner’s 8-digit code').fill(code);await staff.page.getByRole('button',{name:'Verify code and record collection'}).click();await expect(staff.page.getByRole('heading',{name:'A happy return, confirmed.'})).toBeVisible();
  assert.equal((await api(owner,'claims/'+claim)).claim.status,'Returned');
  console.log('PASS '+engine.name()+' college creation, desk, printable poster, QR-prefilled form, staff intake, private approval and one-time collection through the UI');
+ await checkPhotoPrivacy(owner.page,origin);
+ await staff.page.goto(origin);await staff.page.getByRole('button',{name:'Toggle navigation'}).click();
+ await staff.page.getByRole('button',{name:'Moderation',exact:true}).click();
+ const metrics=staff.page.locator('.metrics');await metrics.getByLabel('Period',{exact:true}).selectOption('7');
+ await expect(metrics.getByText('100%',{exact:true})).toBeVisible();
+ const exporting=staff.page.waitForEvent('download');await metrics.getByRole('button',{name:/Download daily/}).click();
+ const exportText=fs.readFileSync(await (await exporting).path(),'utf8');
+ assert.equal(exportText.trim().split(/\r?\n/).length,8);assert.ok(!/umbrella|@|Cabinet/i.test(exportText));
+ await metrics.getByLabel('Report scope').selectOption('public');
+ await expect(metrics.getByText('No reports in this period.')).toBeVisible();
+ console.log('PASS admin metrics, scoped filters and daily CSV export');
  // Start an ordinary public report with the app loaded, then lose the connection.
  await finder.page.goto(origin);await finder.page.getByRole('button',{name:'I found something',exact:true}).first().click();dialog=finder.page.getByRole('dialog');await finder.context.setOffline(true);
- await dialog.getByLabel('Item name').fill('Offline yellow backpack');await dialog.getByLabel('Approximate location').fill('East gate');await dialog.locator('input[type=file][multiple]').setInputFiles({name:'offline.png',mimeType:'image/png',buffer:fs.readFileSync('tests/fixtures/sample.png')});await expect(dialog.getByRole('img',{name:'Upload 1',exact:true})).toBeVisible();await dialog.getByRole('button',{name:'Publish report',exact:true}).click();await expect(finder.page.getByRole('region',{name:'Report submission queue'})).toContainText('Saved locally · waiting to upload');
+ await dialog.getByLabel('Item name').fill('Offline yellow backpack');await dialog.getByLabel('Approximate location').fill('East gate');await dialog.locator('input[type=file][multiple]').setInputFiles({name:'offline.png',mimeType:'image/png',buffer:fs.readFileSync('tests/fixtures/sample.png')});await expect(dialog.getByText('Automatic check unavailable')).toBeVisible();await dialog.getByRole('button',{name:'I checked this photo'}).click();await expect(dialog.getByRole('img',{name:'Upload 1',exact:true})).toBeVisible();await dialog.getByRole('button',{name:'Publish report',exact:true}).click();await expect(finder.page.getByRole('region',{name:'Report submission queue'})).toContainText('Saved locally · waiting to upload');
  await expect(finder.page.getByText('Photos uploaded: 0/1')).toBeVisible();
  await finder.context.setOffline(false);const queue=finder.page.getByRole('region',{name:'Report submission queue'});await expect(queue.locator('article').filter({hasText:'Offline yellow backpack'})).toContainText('Successfully submitted');
  assert.equal(sql.prepare("SELECT count(*) AS n FROM reports WHERE title='Offline yellow backpack'").get().n,1);

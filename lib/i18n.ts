@@ -6,6 +6,14 @@ export function useLanguage(){return useSyncExternalStore(fn=>{listeners.add(fn)
 export function restoreLanguage(){try{const saved=localStorage.getItem('lf-language');if(saved==='hi'||saved==='mr'||saved==='en')setLanguage(saved);}catch{}}
 // Translate interface text, never user reports or private evidence without consent.
 export const messages:Record<string,[string,string]>={
+ 'Checking this photo on your device…':['आपके उपकरण पर फ़ोटो की जाँच हो रही है…','तुमच्या उपकरणावर फोटो तपासत आहोत…'],
+ 'Possible private text covered':['संभवतः निजी जानकारी ढक दी गई है','संभाव्य खाजगी मजकूर झाकला आहे'],
+ 'Automatic check unavailable':['स्वचालित जाँच उपलब्ध नहीं','स्वयंचलित तपासणी उपलब्ध नाही'],
+ 'Check for faces, addresses and numbers. Remove the photo if anything private is visible.':['चेहरे, पते और नंबर जाँचें। निजी जानकारी दिखे तो फ़ोटो हटाएँ।','चेहरे, पत्ते आणि क्रमांक तपासा. खाजगी माहिती दिसल्यास फोटो काढा.'],
+ 'Photo review before upload':['अपलोड से पहले फ़ोटो जाँचें','अपलोडपूर्वी फोटो तपासा'],
+ 'Discard photo':['फ़ोटो हटाएँ','फोटो काढा'],
+ 'Use covered copy':['ढकी हुई प्रति इस्तेमाल करें','झाकलेली प्रत वापरा'],
+ 'I checked this photo':['मैंने यह फ़ोटो जाँची है','मी हा फोटो तपासला आहे'],
  'Report analytics':['रिपोर्ट का विश्लेषण','नोंदींचे विश्लेषण'],
  'Report scope':['रिपोर्ट का दायरा','नोंदींची व्याप्ती'],
  'Period':['अवधि','कालावधी'],

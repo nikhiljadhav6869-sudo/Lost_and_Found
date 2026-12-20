@@ -4,6 +4,7 @@ import LanguageSelector from './LanguageSelector';
 import ClaimReview from './ClaimReview';
 import VoiceEntry from './VoiceEntry';
 import { MAX_PHOTO_BYTES } from '../lib/photo-limits.mjs';
+import {scanLines,coverLines} from '../lib/photo-privacy';
 import { reportDraftKey, readReportDraft, activeReportDraft, saveReportDraft, closeReportDraft, removeReportDraft, clearAccountDrafts } from '../lib/report-drafts';
 
 import { useState, useEffect, useRef, useId, lazy, Suspense, type FormEvent } from 'react';
@@ -205,20 +206,28 @@ function ReportForm({ userId, draftKey, value, busy, error, close, onError, subm
     const [reviewProduct,setReviewProduct]=useState(false);
     const [draftSaved,setDraftSaved]=useState<boolean|null>(()=>readReportDraft(draftKey)?true:null);
     const currentData=useRef(data), mounted=useRef(true);
-    useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
+    const scan=useRef<AbortController|null>(null);
+    const decision=useRef<((ok:boolean)=>void)|null>(null);
+    const [preview,showPreview]=useState<{url:string;masked:boolean}|null>(null);
+    const [notice,setNotice]=useState('');
+    const previewRef=useRef<HTMLDivElement>(null);
+    useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;scan.current?.abort();decision.current?.(false);};},[]);
+    useEffect(()=>{if(preview)previewRef.current?.focus();},[preview]);
     const field = (k: string, v: any) => {
         const previous=currentData.current, next={...previous,[k]:v};
         currentData.current=next;setData(next);setReviewProduct(false);
         setDraftSaved(saveReportDraft(userId,draftKey,next));
         if(k==='images')void releaseUnusedPhotos(userId,previous.images.filter((src:string)=>!v.includes(src))).catch(()=>{});
     };
-    async function upload(files: FileList | null) { if (!files)
+    async function upload(files: FileList | null) { if (!files?.length||uploading)
         return; if (data.images.length + files.length > 5) {
         onError('Choose up to five images per report.');
         return;
     } setUploading(true); onError(''); try {
         const accountEpoch=offlineAccountEpoch(userId);
         for (const file of Array.from(files)) {
+            if(!mounted.current)return;
+            setNotice('');
             if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type))
                 throw new Error('Choose JPEG, PNG, or WebP images.');
             if (file.size > MAX_PHOTO_BYTES)
@@ -233,8 +242,32 @@ function ReportForm({ userId, draftKey, value, busy, error, close, onError, subm
             canvas.height = Math.round(bitmap.height * scale);
             canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
             bitmap.close();
+            let masked=false,manual=false;
+            if(!navigator.onLine){
+                manual=true;
+            }else{
+                scan.current=new AbortController();
+                setNotice('Checking this photo on your device…');
+                try{
+                    const boxes=await scanLines(canvas,scan.current.signal);
+                    if(boxes.length){coverLines(canvas,boxes);masked=true;}
+                }catch{manual=true;}
+                finally{scan.current=null;}
+                if(!mounted.current)return;
+                setNotice('');
+            }
             const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error('Image could not be processed.')), 'image/webp', 0.85));
             if(!mounted.current)return;
+            if(masked||manual){
+                const url=URL.createObjectURL(blob);
+                const keep=await new Promise<boolean>(resolve=>{
+                    decision.current=resolve;showPreview({url,masked});
+                });
+                URL.revokeObjectURL(url);decision.current=null;
+                if(!mounted.current)return;
+                showPreview(null);
+                if(!keep)continue;
+            }
             const local=await saveLocalPhoto(userId,blob,accountEpoch);if(!mounted.current){void releaseUnusedPhotos(userId,[local]).catch(()=>{});return;}
             if(currentData.current.noPhoto&&currentData.current.type==='lost')field('referenceImage',true);
             field('images',[...currentData.current.images,local]);
@@ -246,13 +279,21 @@ function ReportForm({ userId, draftKey, value, busy, error, close, onError, subm
         onError((e as Error).message);
     }
     finally {
-        if (mounted.current) setUploading(false);
+        if (mounted.current){setUploading(false);setNotice(n=>n==='Checking this photo on your device…'?'':n);}
     } }
     return <Modal wide title={value.id ? tr("Edit report") : data.type === 'found' ? tr("Report a found item") : tr("Report a lost item")} close={close}>
       <p className="modal-intro">{data.type === 'found' ? tr("Just add the item name and where you found it. Everything else is optional.") : tr("Describe your item and where you last saw it. Keep a unique identifying detail private.")}</p>
       <p className="draft-status" role={draftSaved===false ? 'alert' : 'status'}>{draftSaved===false ? tr("Draft could not be saved on this device. Keep this screen open and try again.") : draftSaved ? tr("Draft saved on this device. You can switch to your camera and come back.") : tr("Your progress saves automatically on this device as you type.")}</p>
       {error}<form className="report-form" onSubmit={e => { e.preventDefault(); try {const payload=data.type==='lost'&&(data.noPhoto||data.productData)?{...data,productData:manualProductReference(data)}:data;if(data.noPhoto&&!reviewProduct){setReviewProduct(true);return;}submit(payload);}catch(e){onError((e as Error).message);} }}>
         <VoiceEntry data={data} disabled={busy||uploading||locationPending} apply={field}/>
+        {notice&&<p role="status" className="private-note">{tr(notice)}</p>}
+        {preview&&<div className="photo-check" tabIndex={-1} ref={previewRef}>
+            <strong role="alert">{tr(preview.masked?'Possible private text covered':'Automatic check unavailable')}</strong>
+            <p>{tr('Check for faces, addresses and numbers. Remove the photo if anything private is visible.')}</p>
+            <img alt={tr('Photo review before upload')} src={preview.url}/>
+            <button type="button" className="button primary" onClick={()=>decision.current?.(false)}>{tr('Discard photo')}</button>
+            <button type="button" className="button secondary" onClick={()=>decision.current?.(true)}>{tr(preview.masked?'Use covered copy':'I checked this photo')}</button>
+        </div>}
         {data.type==='lost'&&<ProductReference data={data} disabled={busy||uploading} change={field}/>}
         <label className="camera-button button secondary"><Camera size={18}/> {tr("Take a photo")}<input type="file" className="sr-only" aria-label={tr("Take a photo")} accept="image/jpeg,image/png,image/webp" capture="environment" disabled={uploading||busy} onChange={e=>{upload(e.target.files);e.target.value='';}}/></label><div className="upload-heading"><h3>{tr("A picture helps (optional)")}</h3><span>{data.images.length}/5 photos</span></div><label className="upload-zone"><Upload size={24}/><strong>{uploading ? tr("Preparing your photos…") : data.noPhoto?"Add a reference screenshot (optional)":tr("Choose photos to upload")}</strong><span>JPEG, PNG, or WebP · 15 MB each · Location metadata removed</span><input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={uploading || busy} onChange={e => { upload(e.target.files); e.target.value = ''; }}/></label>{data.images.length > 0 && <div className="upload-previews">{data.images.map((src: string, i: number) => <div key={src}><DraftPhoto src={src} userId={userId} alt={'Upload ' + (i + 1)}/><button type="button" className="remove-image" aria-label={'Remove photo ' + (i + 1)} onClick={() => field('images', data.images.filter((x: string) => x !== src))}><X size={14}/></button><button type="button" className="cover-button" onClick={() => field('images', [src, ...data.images.filter((x: string) => x !== src)])}>{i === 0 ? '✓ Cover' : 'Make cover'}</button></div>)}</div>}<div className="private-note"><ShieldCheck size={17}/> {tr("Do not upload identity documents, addresses, or sensitive personal information.")}</div>
         {data.referenceImage&&data.images.length>0&&<p className="reference-label">Reference Product Image — not a photo of the actual lost item.</p>}

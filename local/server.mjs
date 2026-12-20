@@ -18,6 +18,8 @@ export const server=http.createServer(async(req,res)=>{
  res.setHeader('Referrer-Policy','no-referrer');
  try{
   const url=new URL(req.url,publicOrigin);
+  // Only the dedicated OCR worker needs to compile WebAssembly.
+  if(url.pathname==='/photo-check/worker.js')res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'");
   if(url.origin!==new URL(publicOrigin).origin){res.writeHead(400);res.end('Invalid request origin');return;}
   if(url.pathname==='/healthz'||url.pathname==='/health'){
    res.setHeader('Cache-Control','no-store');

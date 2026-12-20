@@ -8,6 +8,16 @@ if(process.platform==='win32'){const native=fs.realpathSync.native;fs.realpathSy
 const {build}=await import('vite');
 const {default:react}=await import('@vitejs/plugin-react');
 await build({configFile:false,root:'local',publicDir:path.resolve('public'),plugins:[react()],build:{outDir:path.resolve('dist/local'),emptyOutDir:true},css:{postcss:path.resolve('.')}});
+// Keep OCR code and language data on this origin. Load only when a user adds a photo.
+const ocr='dist/local/photo-check';
+fs.mkdirSync(ocr,{recursive:true});
+for(const [source,target] of [
+  ['tesseract.js/dist/worker.min.js','worker.js'],
+  ['tesseract.js/dist/worker.min.js.LICENSE.txt','worker.LICENSE.txt'],
+  ['tesseract.js-core/tesseract-core-lstm.wasm.js','core.js'],
+  ['tesseract.js-core/LICENSE','LICENSE.txt'],
+  ['@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz','eng.traineddata.gz']
+])fs.copyFileSync('node_modules/'+source,ocr+'/'+target);
 checkPublicFiles('dist/local');
 // Compress only Vite's static, public assets. No CPU work at server startup.
 for(const name of fs.readdirSync('dist/local/assets')){
