@@ -54,6 +54,20 @@ await finder.call('reports/'+found,input,'PATCH',409);
 const claim=(await owner.call('claims',{reportId:found,evidence:'A small blue mark is inside the left pocket.'})).id;
 await outsider.call('claims/'+claim,undefined,'GET',403);
 assert.equal((await staff.call('claims/'+claim)).claim.staff,true);
+const metrics='workspaces/'+wid+'/analytics?days=7';
+await owner.call(metrics,undefined,'GET',404);
+await outsider.call(metrics,undefined,'GET',404);
+await staff.call('admin/analytics',undefined,'GET',403);
+await platform.call('admin/analytics?days=1',undefined,'GET',400);
+const snapshot=await staff.call(metrics);
+assert.deepEqual(snapshot.totals,{lost:1,found:1,returned:0});
+assert.deepEqual(snapshot.queue,{pending:1,waiting:0});
+assert.equal(snapshot.activity.length,7);
+assert.ok(!/private|backpack|pocket|@|Shelf/i.test(JSON.stringify(snapshot)));
+assert.equal((await platform.call('admin/analytics?scope=public')).totals.found,0);
+assert.equal((await platform.call('admin/analytics?days=90')).activity.length,90);
+assert.equal((await outsider.call('workspaces/'+other+'/analytics')).queue.pending,0);
+console.log('PASS aggregate analytics, periods, role checks, college isolation and public scope');
 assert.deepEqual((await staff.call('claims/'+claim)).claim.reviewFlags,[]);
 for(const person of [owner,finder])assert.ok(!('reviewFlags' in (await person.call('claims/'+claim)).claim));
 await finder.call('claims/'+claim,{action:'approve'},'POST',403);
@@ -69,6 +83,7 @@ issued=await owner.call('collection/'+claim,{action:'issue'});await env.DB.prepa
 issued=await owner.call('collection/'+claim,{action:'issue'});
 await staff.call('collection/'+claim,{action:'collect',code:issued.code});await staff.call('collection/'+claim,{action:'collect',code:issued.code},'POST',409);
 assert.equal((await owner.call('claims/'+claim)).claim.status,'Returned');
+assert.equal((await staff.call(metrics)).totals.returned,1);
 const events=(await env.DB.prepare("SELECT * FROM handover_events WHERE reportId=? AND event='collected'").bind(found).all()).results;assert.equal(events.length,1);assert.equal(events[0].actor,staff.id);assert.equal(events[0].recipient,owner.id);
 console.log('PASS managed custody, staff-only approval, private expiring hashed codes, five-attempt lockout, single-use collection and handover audit');
 // Pause a real request after its read to reproduce competing state changes.

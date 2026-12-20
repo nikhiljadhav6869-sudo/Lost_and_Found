@@ -15,6 +15,7 @@ import {workspaceRoute,requireWorkspace,canStaff,digest} from '../../../lib/work
 import {productDetails,canonicalProductURL} from '../../../lib/product-data';
 import {recoveryPlan} from '../../../lib/recovery';
 import {reviewEvidence} from '../../../lib/claim-review';
+import {reportAnalytics} from '../../../lib/analytics';
 export const dynamic = 'force-dynamic';
 type Row = Record<string, any>;
 const db = () => env.DB!;
@@ -255,6 +256,16 @@ async function handle(req: Request, sessionHeaders: Headers) {
         // Answers adjust only this search. Never write them to the report, worker queue or notifications.
         const query={...source,...input.clues};
         return recoveryPlan(db(),query,user.id,tracker=>matchingPages(query,false,{...tracker,cursor:cursor||undefined}));
+    }
+    if(method==='GET'&&(path[0]==='admin'&&path[1]==='analytics'||path[0]==='workspaces'&&path[2]==='analytics')){
+        const days=Number(z.enum(['7','30','90']).parse(url.searchParams.get('days')??'30'));
+        if(path[0]==='admin'){
+            if(!admin)fail('Administrator access required.',403);
+            return reportAnalytics(db(),days,z.enum(['all','public']).parse(url.searchParams.get('scope')??'all'));
+        }
+        const wid=z.string().uuid().parse(path[1]);
+        await requireWorkspace(db(),wid,user.id,admin,['admin','staff']);
+        return reportAnalytics(db(),days,'college',wid);
     }
     const workspace=await workspaceRoute(db(),path,method,b,user,admin);if(workspace!==null)return workspace;
     const feature = await featureRoute(db(), path, method, b, user, url, publicReport, admin);

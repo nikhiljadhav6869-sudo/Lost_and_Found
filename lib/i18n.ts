@@ -6,6 +6,18 @@ export function useLanguage(){return useSyncExternalStore(fn=>{listeners.add(fn)
 export function restoreLanguage(){try{const saved=localStorage.getItem('lf-language');if(saved==='hi'||saved==='mr'||saved==='en')setLanguage(saved);}catch{}}
 // Translate interface text, never user reports or private evidence without consent.
 export const messages:Record<string,[string,string]>={
+ 'Report analytics':['रिपोर्ट का विश्लेषण','नोंदींचे विश्लेषण'],
+ 'Report scope':['रिपोर्ट का दायरा','नोंदींची व्याप्ती'],
+ 'Period':['अवधि','कालावधी'],
+ 'All communities':['सभी समुदाय','सर्व समुदाय'],
+ 'days':['दिन','दिवस'],
+ 'vs previous period':['पिछली अवधि से अंतर','मागील कालावधीशी फरक'],
+ 'Found items returned':['लौटाई गई मिली वस्तुएँ','परत दिलेल्या सापडलेल्या वस्तू'],
+ 'waiting 48h or more':['48 घंटे से अधिक प्रतीक्षा','48 तास किंवा जास्त प्रतीक्षा'],
+ 'Reports created in this period, including today in UTC. Pending claims cover all dates.':['इस अवधि में बनी रिपोर्ट, आज सहित (UTC)। लंबित दावे सभी तारीखों के हैं।','या कालावधीतील नोंदी, आजसह (UTC). प्रलंबित दावे सर्व तारखांचे आहेत.'],
+ 'Daily counts':['दैनिक संख्या','रोजची संख्या'],
+ 'Download daily counts (CSV)':['दैनिक संख्या डाउनलोड करें (CSV)','रोजची संख्या डाउनलोड करा (CSV)'],
+ 'No reports in this period.':['इस अवधि में कोई रिपोर्ट नहीं।','या कालावधीत नोंदी नाहीत.'],
  'Fill by voice':['बोलकर भरें','बोलून भरा'],
  'Choose a field and speak. Your browser may send audio to its speech provider. Leave out private details.':['एक विकल्प चुनकर बोलें। ब्राउज़र आवाज़ अपने सेवा प्रदाता को भेज सकता है। निजी जानकारी न बोलें।','एक पर्याय निवडून बोला. ब्राउझर आवाज सेवा प्रदात्याकडे पाठवू शकतो. खाजगी माहिती सांगू नका.'],
  'Listening':['सुन रहे हैं','ऐकत आहे'],

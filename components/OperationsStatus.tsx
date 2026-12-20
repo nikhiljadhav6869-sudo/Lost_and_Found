@@ -1,4 +1,5 @@
 'use client';
+import Analytics from './Analytics';
 import { useEffect, useState } from 'react';
 import { requestJson } from '../lib/request';
 type Row = Record<string,any>;
@@ -21,7 +22,7 @@ export default function OperationsStatus() {
     const load=()=>{setError('');return requestJson('admin/operations').then(setStatus).catch(e=>setError(e.message));};
     useEffect(()=>{load();},[]);
     async function loadUsers(next:number){setBusy(true);try{const d=await requestJson('admin/users?page='+next);setUsers(d.items);setPage(next);}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
-    return <aside className="operations-status" aria-label="Service status"><h2>Service status</h2>
+    return <><Analytics/><aside className="operations-status" aria-label="Service status"><h2>Service status</h2>
         <button className="text-button" onClick={load}>Refresh status</button>{error&&<p role="alert">{error}</p>}
         {status ? <>
             <p><strong>Storage:</strong> {status.storage==='remote'?'External database and private photo storage':'Local storage — requires a persistent disk'}</p>
@@ -39,5 +40,5 @@ export default function OperationsStatus() {
             <p>Average resolution time: {status.resolution.averageDays===null?'No timed returns yet':status.resolution.averageDays+' days'} ({status.resolution.measuredReturns} returns with recorded completion times). Older returns without timestamps are excluded.</p>
             <small>Cleanup and encrypted backups require the operator schedule. Logs exclude message bodies, email addresses and credentials. API timing records cover slow requests and failures, not every request.</small>
         </> : <p role="status">Loading service status…</p>}
-    </aside>;
+    </aside></>;
 }
