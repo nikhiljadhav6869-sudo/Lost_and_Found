@@ -39,6 +39,7 @@ jobs:
       - run: node tests/college-browser.mjs --webkit
       - run: npm run test:browser
       - run: npm run test:recovery-browser
+      - run: node tests/recovery-browser.mjs --webkit
       - run: node tests/browser.mjs --webkit
 
   models:

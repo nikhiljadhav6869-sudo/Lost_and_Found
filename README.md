@@ -38,6 +38,12 @@ Open one of your active reports and tap **Help me recover this item**. The assis
 
 The server applies `drizzle/0011_personal_tags.sql` at startup. Use the matching release to restore an encrypted backup. For an older archive, restore with its original release first, then upgrade the restored database.
 
+## Claim review, maps and voice reports
+
+- **Check before approving** highlights possible issues in pending claims. Examples include repeating public words, very little detail, links and requests for money or a code. The finder sees the prompts for an ordinary claim. For items in custody only the authorised reviewer sees them. These rules can miss problems or flag a genuine claim. Verify a hidden detail in either case.
+- **Show map** opens a Leaflet map of the current page of filtered results. Reports with identical rounded coordinates share a numbered pin. Select a pin for nearby results within 200 m, or choose **Fit all pins** to reset. Typed places stay in a separate list. The map loads [OpenStreetMap tiles](https://operations.osmfoundation.org/policies/tiles/) only when opened. Check the tile policy before a large rollout.
+- **Fill by voice** works on lost and found forms. Choose the item name, location, description, colour or brand, then correct and apply the transcript. Switch app language to choose English, Hindi or Marathi dictation. Availability depends on browser, language and microphone access. Your browser may send audio to its speech provider. You can always type instead. Private verification notes stay manual.
+
 ## Quick reporting and appearance
 
 Choose **I found something**, enter the item name and approximate location, then publish. Photos, a description, and additional identifying details are optional; the date starts at today and can be edited directly. Lost-item reports still require a public description. All detail fields are visible without an extra section toggle. Signing in resumes the action you selected.

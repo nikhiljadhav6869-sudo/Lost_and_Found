@@ -1,13 +1,16 @@
-import {chromium} from '@playwright/test';
+import {chromium,webkit} from '@playwright/test';
 import {spawn} from 'node:child_process';
 import {randomBytes} from 'node:crypto';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import QRCode from 'qrcode';
 import {PNG} from 'pngjs';
+import {checkAssistedReporting} from './assisted-reporting.mjs';
 
-const origin='http://127.0.0.1:3002';
-const server=spawn(process.execPath,['tests/browser-server.mjs'],{stdio:['ignore','pipe','pipe']});
+const useWebkit=process.argv.includes('--webkit');
+const port=useWebkit?'3025':'3002';
+const origin='http://127.0.0.1:'+port;
+const server=spawn(process.execPath,['tests/browser-server.mjs'],{stdio:['ignore','pipe','pipe'],env:{...process.env,TEST_BROWSER_PORT:port}});
 const edge='C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 let browser,log='';
 server.stdout.on('data',d=>log+=d);
@@ -17,10 +20,11 @@ try{
         await new Promise(r=>setTimeout(r,100));
     assert.ok(log.includes('Lost & Found running'),log);
     const executablePath=process.env.PLAYWRIGHT_EXECUTABLE||(fs.existsSync(edge)?edge:undefined);
-    browser=await chromium.launch({headless:true,executablePath});
+    browser=useWebkit?await webkit.launch({headless:true}):await chromium.launch({headless:true,executablePath});
     const errors=[];
     async function member(name){
-        const c=await browser.newContext({viewport:{width:375,height:812},isMobile:true,hasTouch:true});
+        // Route map requests directly to the outage fixture, even in WebKit.
+        const c=await browser.newContext({viewport:{width:375,height:812},isMobile:true,hasTouch:true,serviceWorkers:'block'});
         c.setDefaultTimeout(20000);
         const response=await c.request.post(origin+'/api/auth/sign-up/email',{headers:{origin},
             data:{email:name+'@test.local',name,password:randomBytes(18).toString('hex')}});
@@ -95,6 +99,8 @@ try{
     await owner.getByText('A closer look, side by side.').waitFor();
     assert.deepEqual(errors,[]);
     console.log('PASS mobile tag download, scan, new report, notification, recovery and side-by-side comparison');
+    await checkAssistedReporting(origin,owner,finder);
+    assert.deepEqual(errors,[]);
 }finally{
     await browser?.close();
     server.kill();
