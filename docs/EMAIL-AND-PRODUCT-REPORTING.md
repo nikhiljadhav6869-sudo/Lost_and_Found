@@ -18,7 +18,7 @@ Owners can delete lost and found reports from their dashboard or report options,
 
 ## Manual reference images
 
-Lost reports offer I Don't Have a Photo. Users can take a screenshot of the same or a similar item in any shopping app or website, upload it as a reference image, and manually enter their own item's name, brand, colour, model and description. There is no store selector, automatic extraction, screenshot OCR, catalog API or API-key requirement. The retired extraction endpoint returns 410 for older clients.
+Lost reports offer I Don't Have a Photo. Users can add a reference screenshot from any shopping app or website. They enter the item's name, brand, colour, model and description manually. A local privacy check can cover sensitive text in the screenshot. It never fills product fields or calls a retailer. The retired extraction endpoint returns 410 for older clients.
 
 A reference link and image are optional. Screenshots retain the existing 15 MB limit and are labelled Reference Product Image, never proof of ownership. Users should crop out personal information before uploading. Reference images do not trigger photo suggestions or physical-photo embeddings. Public text can still support lost/found matching. Private distinguishing details retain existing access controls.
 

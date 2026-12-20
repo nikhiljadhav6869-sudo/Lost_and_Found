@@ -9,6 +9,13 @@ Effective 17 November 2026. This guide is for authorised Lost & Found staff. It 
 3. Approve the [Privacy notice](../public/legal/privacy.html), [Terms](../public/legal/terms.html) and [Data retention policy](../public/legal/retention.html) with the institution’s contacts and records rules.
 4. Confirm the latest encrypted backup/restore check and email service health.
 
+## Collection instructions and enrolment
+
+1. Under **Edit collection instructions**, add opening hours and directions to the public pickup desk. Every member can read this guidance. Keep internal shelf and cabinet positions in the staff storage field.
+2. Under **Membership and invitations**, choose 24 hours, 7 days or 30 days. Only the newest student invitation works. Share it through a college-controlled channel.
+3. Revoke unused or leaked invitations. Replace older invitations marked as having no expiry. Revocation stops new joins through that code. Review existing membership separately.
+4. In **Report analytics**, check outstanding claims aged 48 hours or more. The daily export includes aggregate counts. A found item counts as returned against the date it was reported.
+
 ## Daily checklist
 
 - Review new flags, unsafe listings and pending staff-reviewed claims.

@@ -44,6 +44,12 @@ The server applies `drizzle/0011_personal_tags.sql` at startup. Use the matching
 - **Show map** opens a Leaflet map of the current page of filtered results. Reports with identical rounded coordinates share a numbered pin. Select a pin for nearby results within 200 m, or choose **Fit all pins** to reset. Typed places stay in a separate list. The map loads [OpenStreetMap tiles](https://operations.osmfoundation.org/policies/tiles/) only when opened. Check the tile policy before a large rollout.
 - **Fill by voice** works on lost and found forms. Choose the item name, location, description, colour or brand, then correct and apply the transcript. Switch app language to choose English, Hindi or Marathi dictation. Availability depends on browser, language and microphone access. Your browser may send audio to its speech provider. You can always type instead. Private verification notes stay manual.
 
+## Analytics and college controls
+
+Open **Moderation → Report analytics** for a platform overview or **College workspace → Report analytics** for staff figures from one college. Choose 7, 30 or 90 UTC dates, including today. The comparison uses the preceding period of the same length. Hidden and demo reports are excluded. Each daily row counts reports created that day. A return is counted against the day the found report was created, so earlier figures can change as items come back. Pending claims and the 48-hour queue cover all dates. The CSV contains dates and counts only.
+
+College administrators can publish pickup instructions and issue student invitations for 24 hours, 7 days (default) or 30 days. Creating a new invitation replaces the previous one. Revoking a code leaves existing members in place. Replace older invitations that have no expiry. The server applies `drizzle/0012_college_controls.sql` at startup.
+
 ## Quick reporting and appearance
 
 Choose **I found something**, enter the item name and approximate location, then publish. Photos, a description, and additional identifying details are optional; the date starts at today and can be edited directly. Lost-item reports still require a public description. All detail fields are visible without an extra section toggle. Signing in resumes the action you selected.
@@ -160,7 +166,9 @@ Restart the local server after configuring the account ID. For Render, set `ADMI
 - **Happy Returns:** only the item category is published, and only after both participants independently opt in following a confirmed return. Either can withdraw consent.
 - **Accessibility:** labelled forms, native keyboard-operable dialogs, focus-visible controls, reduced-motion support, responsive layouts and a remembered light/dark preference.
 
-Private ownership details are never included in public report responses, match inputs or the happy-return feed. Claims and messages are limited to their participants. Public text rejects obvious email addresses and long numeric contact/ID sequences. Users must still avoid putting private addresses or sensitive content into descriptions or images; there is no OCR or automatic redaction.
+Private ownership details stay out of public reports, match inputs and the happy-return feed. Claim participants and authorised reviewers for items in college custody can read relevant evidence. Public text rejects obvious email addresses and long numeric contact or ID sequences.
+
+The report form runs Tesseract.js on the device using English recognition files served by this app. It covers lines containing patterns such as email addresses, long numbers and selected document labels before saving or uploading a new photo. Review the covered copy or discard it. If scanning fails or the device is offline, check the original before accepting it. This browser feature can miss faces, handwriting, small or rotated text and other languages. It cannot protect existing uploads or uploads made outside the report form.
 
 ## Matching algorithm
 

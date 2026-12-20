@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import {expect} from '@playwright/test';
+import {privateLine} from '../lib/photo-privacy.ts';
 
 export async function checkPhotoPrivacy(page,origin){
+    for(const text of ['demo@example.org','1234 5678 9012','१२३४५६७८९०','Passport number','ABCDE1234Z'])
+        assert.ok(privateLine(text));
+    assert.ok(!privateLine('Blue canvas backpack'));
     const shots=[],external=[];
     page.on('request',req=>{
         if(req.url().endsWith('/api/upload'))shots.push(req.url());
