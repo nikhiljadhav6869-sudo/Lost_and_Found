@@ -6,6 +6,17 @@ export function useLanguage(){return useSyncExternalStore(fn=>{listeners.add(fn)
 export function restoreLanguage(){try{const saved=localStorage.getItem('lf-language');if(saved==='hi'||saved==='mr'||saved==='en')setLanguage(saved);}catch{}}
 // Translate interface text, never user reports or private evidence without consent.
 export const messages:Record<string,[string,string]>={
+ 'Fill by voice':['बोलकर भरें','बोलून भरा'],
+ 'Choose a field and speak. Your browser may send audio to its speech provider. Leave out private details.':['एक विकल्प चुनकर बोलें। ब्राउज़र आवाज़ अपने सेवा प्रदाता को भेज सकता है। निजी जानकारी न बोलें।','एक पर्याय निवडून बोला. ब्राउझर आवाज सेवा प्रदात्याकडे पाठवू शकतो. खाजगी माहिती सांगू नका.'],
+ 'Listening':['सुन रहे हैं','ऐकत आहे'],
+ 'Check what you said':['बोली गई जानकारी जाँचें','बोललेली माहिती तपासा'],
+ 'Current text':['मौजूदा जानकारी','सध्याचा मजकूर'],
+ 'Shorten to this many characters':['अक्षरों की सीमा','अक्षर मर्यादा'],
+ 'Replace current text':['मौजूदा जानकारी बदलें','सध्याचा मजकूर बदला'],
+ 'Use this text':['यह जानकारी जोड़ें','हा मजकूर वापरा'],
+ 'Added to draft':['फ़ॉर्म में जोड़ा गया','अर्जात भरले'],
+ 'Microphone access was denied. You can type instead.':['माइक्रोफ़ोन की अनुमति नहीं मिली। आप टाइप कर सकते हैं।','मायक्रोफोनला परवानगी नाही. तुम्ही टाइप करू शकता.'],
+ 'No speech received. Try again or type.':['आवाज़ नहीं मिली। फिर कोशिश करें या टाइप करें।','आवाज मिळाला नाही. पुन्हा प्रयत्न करा किंवा टाइप करा.'],
  'Show map':['नक्शा देखें','नकाशा पाहा'],
  'Show list':['सूची देखें','यादी पाहा'],
  'Loading map…':['नक्शा खुल रहा है…','नकाशा उघडत आहे…'],
