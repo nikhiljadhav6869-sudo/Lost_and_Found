@@ -7,7 +7,7 @@ type Row=Record<string,any>;
 export function WorkspaceBar({userId,value,onChange,onManage}:{userId:string;value:string;onChange:(id:string)=>void;onManage:()=>void}){
  const [items,setItems]=useState<Row[]>([]),[error,setError]=useState('');
  useEffect(()=>{api('workspaces').then(d=>{setItems(d.workspaces);const linked=new URLSearchParams(location.search).get('college');if(linked&&d.workspaces.some((w:Row)=>w.id===linked))onChange(linked);}).catch(e=>setError(e.message));},[userId]);
- return <div className="workspace-bar"><label>{tr("Workspace")}<select value={value} onChange={e=>onChange(e.target.value)}><option value="">{tr("Public community")}</option>{items.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label><button className="button secondary" onClick={onManage}>{tr("College workspace")}</button>{error&&<p role="alert">{tr(error)}</p>}</div>;
+ return <div className="workspace-bar"><label><span className="workspace-label">{tr("Workspace")}</span><select value={value} onChange={e=>onChange(e.target.value)}><option value="">{tr("Public community")}</option>{items.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label><button className="button secondary" onClick={onManage}>{tr("College workspace")}</button>{error&&<p role="alert">{tr(error)}</p>}</div>;
 }
 export default function CollegeWorkspace({selected,platform,onSelect,onClaim}:{selected:string;platform:boolean;onSelect:(id:string)=>void;onClaim:(id:string)=>void}){
  const [data,setData]=useState<Row|null>(null),[list,setList]=useState<Row[]>([]),[error,setError]=useState(''),[busy,setBusy]=useState(false),[invite,setInvite]=useState(''),[days,setDays]=useState(7),[revoke,setRevoke]=useState(false);

@@ -27,6 +27,8 @@ const checks=[
  ['Email browser',['tests/email-browser.mjs']],
  ['Email WebKit browser',['tests/email-browser.mjs','--webkit']],
  ['Browser workflows',['tests/browser.mjs']],
+ ['Mobile navigation',['tests/mobile-design.mjs']],
+ ['WebKit mobile navigation',['tests/mobile-design.mjs','--webkit']],
  ['WebKit workflows',['tests/browser.mjs','--webkit']]
 ];
 const results=[];

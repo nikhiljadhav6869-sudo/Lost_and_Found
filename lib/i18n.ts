@@ -6,6 +6,14 @@ export function useLanguage(){return useSyncExternalStore(fn=>{listeners.add(fn)
 export function restoreLanguage(){try{const saved=localStorage.getItem('lf-language');if(saved==='hi'||saved==='mr'||saved==='en')setLanguage(saved);}catch{}}
 // Translate interface text, never user reports or private evidence without consent.
 export const messages:Record<string,[string,string]>={
+ 'Item name or brand':['वस्तु या ब्रांड','वस्तू किंवा ब्रँड'],
+ 'Nearby place':['पास का स्थान','जवळचे ठिकाण'],
+ 'Main menu':['मुख्य मेन्यू','मुख्य मेनू'],
+ 'Quick navigation':['त्वरित नेविगेशन','जलद पर्याय'],
+ 'Home':['होम','मुख्यपृष्ठ'],
+ 'Browse':['खोजें','शोधा'],
+ 'My items':['मेरी वस्तुएँ','माझ्या वस्तू'],
+ 'My claims':['मेरे दावे','माझे दावे'],
  'Collection instructions':['वस्तु लेने के निर्देश','वस्तू घेण्याच्या सूचना'],
  'Edit collection instructions':['वस्तु लेने के निर्देश बदलें','वस्तू घेण्याच्या सूचना बदला'],
  'Pickup hours and instructions for members':['सदस्यों के लिए समय और निर्देश','सदस्यांसाठी वेळ आणि सूचना'],
