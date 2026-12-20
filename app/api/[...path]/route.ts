@@ -16,6 +16,7 @@ import {productDetails,canonicalProductURL} from '../../../lib/product-data';
 import {recoveryPlan} from '../../../lib/recovery';
 import {reviewEvidence} from '../../../lib/claim-review';
 import {reportAnalytics} from '../../../lib/analytics';
+import {certificate} from '../../../lib/certificates';
 export const dynamic = 'force-dynamic';
 type Row = Record<string, any>;
 const db = () => env.DB!;
@@ -226,6 +227,7 @@ async function handle(req: Request, sessionHeaders: Headers) {
                 throw e;
             fail('Please send valid form data.');
         }
+    if(path[0]==='certificates')return certificate(db(),method,path,b,user.id);
     if (path[0] === 'operator-contact' && method === 'POST') {
         if (!user.emailVerified) fail('Verify your email before requesting a reply.', 403);
         const { topic } = z.object({ topic: z.enum(['privacy','support']) }).strict().parse(b);

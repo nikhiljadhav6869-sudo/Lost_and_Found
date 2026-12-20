@@ -1,5 +1,9 @@
 import { sqliteTable, text, integer, uniqueIndex, index, primaryKey } from 'drizzle-orm/sqlite-core';
 import { sql } from 'drizzle-orm';
+export const returnCertificates=sqliteTable('return_certificates',{
+    id:text('id').primaryKey(),claimId:text('claimId').notNull().unique().references(()=>claims.id,{onDelete:'cascade'}),
+    issued:integer('issued').notNull()
+});
 export const personalTags=sqliteTable('personal_tags',{
     id:text('id').primaryKey(),owner:text('owner').notNull().references(()=>user.id,{onDelete:'cascade'}),
     token:text('token').notNull().unique(),label:text('label').notNull(),created:integer('created').notNull(),

@@ -102,6 +102,9 @@ issued=await owner.call('collection/'+claim,{action:'issue'});
 await staff.call('collection/'+claim,{action:'collect',code:issued.code});await staff.call('collection/'+claim,{action:'collect',code:issued.code},'POST',409);
 assert.equal((await owner.call('claims/'+claim)).claim.status,'Returned');
 assert.equal((await staff.call(metrics)).totals.returned,1);
+const certificate=await owner.call('certificates',{claimId:claim});
+assert.equal(certificate.managed,1);
+await staff.call('certificates/'+certificate.id,undefined,'GET',404);
 const events=(await env.DB.prepare("SELECT * FROM handover_events WHERE reportId=? AND event='collected'").bind(found).all()).results;assert.equal(events.length,1);assert.equal(events[0].actor,staff.id);assert.equal(events[0].recipient,owner.id);
 console.log('PASS managed custody, staff-only approval, private expiring hashed codes, five-attempt lockout, single-use collection and handover audit');
 // Pause a real request after its read to reproduce competing state changes.
@@ -124,4 +127,5 @@ assert.ok((await env.DB.prepare('SELECT consumedAt,receipt FROM collection_codes
 console.log('PASS custody/approval and code/collection races, single approval audit, and forged staff-message denial');
 await env.DB.prepare('DELETE FROM workspace_members WHERE workspaceId=? AND userId=?').bind(wid,owner.id).run();
 await owner.call('reports/'+lost,undefined,'GET',404);assert.equal((await owner.call('dashboard')).reports.length,0);
+await owner.call('certificates/'+certificate.id,undefined,'GET',404);
 console.log('PASS removed membership revokes report and dashboard access');

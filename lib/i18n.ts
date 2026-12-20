@@ -6,6 +6,16 @@ export function useLanguage(){return useSyncExternalStore(fn=>{listeners.add(fn)
 export function restoreLanguage(){try{const saved=localStorage.getItem('lf-language');if(saved==='hi'||saved==='mr'||saved==='en')setLanguage(saved);}catch{}}
 // Translate interface text, never user reports or private evidence without consent.
 export const messages:Record<string,[string,string]>={
+ 'Item recovery certificate':['वस्तु वापसी प्रमाणपत्र','वस्तू परत मिळाल्याचे प्रमाणपत्र'],
+ 'College desk collection':['कॉलेज केंद्र पर वापसी','महाविद्यालयाच्या केंद्रावरून परत मिळाली'],
+ 'Both participants confirmed':['दोनों ने पुष्टि की','दोघांनी पुष्टी केली'],
+ 'This confirms a return in the app. It does not establish legal ownership.':['यह ऐप में वापसी की पुष्टि है। इससे कानूनी स्वामित्व साबित नहीं होता।','ही अॅपमधील परताव्याची पुष्टी आहे. याने कायदेशीर मालकी सिद्ध होत नाही.'],
+ 'Sign in as recipient':['प्राप्तकर्ता के रूप में साइन इन करें','प्राप्तकर्त्याने साइन इन करा'],
+ 'Download certificate':['प्रमाणपत्र डाउनलोड करें','प्रमाणपत्र डाउनलोड करा'],
+ 'Only the recipient can check the QR code while signed in. Keep the downloaded image private.':['केवल प्राप्तकर्ता साइन इन करके QR कोड जाँच सकता है। डाउनलोड की गई फ़ाइल निजी रखें।','केवळ प्राप्तकर्ता साइन इन करून QR कोड तपासू शकतो. डाउनलोड केलेली प्रत खाजगी ठेवा.'],
+ 'Check record':['रिकॉर्ड जाँचें','नोंद तपासा'],
+ 'View certificate':['प्रमाणपत्र देखें','प्रमाणपत्र पाहा'],
+ 'Certificate unavailable for this account.':['इस खाते पर प्रमाणपत्र उपलब्ध नहीं है।','या खात्यासाठी प्रमाणपत्र उपलब्ध नाही.'],
  'Item name or brand':['वस्तु या ब्रांड','वस्तू किंवा ब्रँड'],
  'Nearby place':['पास का स्थान','जवळचे ठिकाण'],
  'Main menu':['मुख्य मेन्यू','मुख्य मेनू'],

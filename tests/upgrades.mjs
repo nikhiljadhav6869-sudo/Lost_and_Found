@@ -41,6 +41,7 @@ await a.call('reports/'+exactly75.id,{...data,brand:'',title:'Green canvas backp
 console.log('PASS 75 does not notify; crossing threshold notifies; blocked users excluded');
 const claim=await b.call('claims',{reportId:found.id,evidence:'The private blue stitching is inside the pocket.'});
 const rival=await c.call('claims',{reportId:found.id,evidence:'Another claim with enough private ownership evidence.'});
+await c.call('certificates',{claimId:rival.id},'POST',404);
 await a.call('claims/'+claim.id,{action:'approve'});await b.call('claims/'+claim.id,{action:'confirm'});
 await c.call('claims/'+claim.id,{action:'cancel'},'POST',403);
 await a.call('blocks',{userId:bid});
@@ -50,6 +51,19 @@ assert.equal(cancelled.status,'Cancelled');assert.equal(cancelled.finderConfirme
 assert.equal((await a.call('reports/'+found.id)).report.status,'Claim Pending');
 await a.call('claims/'+rival.id,{action:'approve'});await a.call('claims/'+rival.id,{action:'confirm'});await c.call('claims/'+rival.id,{action:'confirm'});
 await c.call('claims/'+rival.id,{action:'cancel'},'POST',409);
+const cert=await c.call('certificates',{claimId:rival.id});
+assert.equal(cert.managed,0);assert.equal(cert.title,data.title);
+assert.deepEqual(Object.keys(cert).sort(),['category','completed','id','issued','managed','title']);
+assert.deepEqual(await c.call('certificates',{claimId:rival.id}),cert);
+assert.deepEqual(await c.call('certificates/'+cert.id),cert);
+await a.call('certificates',{claimId:rival.id},'POST',404);
+await b.call('certificates',{claimId:claim.id},'POST',404);
+await a.call('certificates/'+cert.id,undefined,'GET',404);
+await new Client().call('certificates/'+cert.id,undefined,'GET',401);
+await env.DB.prepare('UPDATE reports SET hidden=1 WHERE id=?').bind(found.id).run();
+await c.call('certificates/'+cert.id,undefined,'GET',404);
+await env.DB.prepare('UPDATE reports SET hidden=0 WHERE id=?').bind(found.id).run();
+console.log('PASS return certificate eligibility, recipient-only access, privacy and moderation');
 console.log('PASS cancellation while blocked, pending rivals survive, completed returns cannot cancel');
 
 async function afterClaimRead(claimId,task,competing){
@@ -99,6 +113,9 @@ assert.throws(()=>restoreBackup(archive,'wrong-password-long-enough',path.join(p
 const destination=path.join(process.env.DATA_DIR,'restore');const restored=restoreBackup(archive,password,destination);
 assert.equal(restored.photos,1);assert.deepEqual(fs.readFileSync(path.join(destination,'uploads',kept)),fs.readFileSync('tests/fixtures/sample.png'));
 const {DatabaseSync}=await import('node:sqlite');const restoredDb=new DatabaseSync(path.join(destination,'lost-found.sqlite'),{readOnly:true});
-assert.equal(restoredDb.prepare('SELECT status FROM claims WHERE id=?').get(rival.id).status,'Returned');restoredDb.close();
+assert.equal(restoredDb.prepare('SELECT status FROM claims WHERE id=?').get(rival.id).status,'Returned');
+assert.equal(restoredDb.prepare('SELECT id FROM return_certificates WHERE claimId=?').get(rival.id).id,cert.id);restoredDb.close();
+await a.call('reports/'+found.id,undefined,'DELETE');
+await c.call('certificates/'+cert.id,undefined,'GET',404);
 assert.throws(()=>restoreBackup(archive,password,destination),/new directory/);
 console.log('PASS encrypted backup, wrong-key rejection, database/photo restore and overwrite protection');

@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {PNG} from 'pngjs';
 import {randomBytes} from 'node:crypto';
 import {checkAccessibility} from './accessibility.mjs';
 
@@ -95,6 +97,17 @@ export async function checkMobileReturn(browser, origin) {
       await page.getByText('✓ Finder confirmed · ✓ Owner confirmed', {exact: true}).waitFor();
     }
     assert.equal((await publicReport()).status, 'Returned');
+    assert.equal(await finder.locator('.return-record').count(),0);
+    await owner.getByRole('button',{name:'View certificate'}).click();
+    const download=owner.waitForEvent('download');
+    await owner.getByRole('link',{name:'Download certificate'}).click();
+    const png=PNG.sync.read(fs.readFileSync(await (await download).path()));
+    assert.equal(png.width,1280);assert.equal(png.height,960);
+    const reference=await owner.locator('.return-proof code').innerText();
+    await owner.goto(origin+'/#certificate='+reference);
+    await owner.getByRole('link',{name:'Download certificate'}).waitFor();
+    assert.equal(await owner.locator('.return-proof code').innerText(),reference);
+    assert.ok(!(await owner.getByRole('dialog').innerText()).includes(evidence));
     await checkAccessibility(owner,'mobile-returned');
     console.log('PASS two mobile sessions publish, both receive a match, exchange a private claim and confirm a return');
   } finally {

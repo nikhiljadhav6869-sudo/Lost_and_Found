@@ -91,6 +91,11 @@
 .tag-panel img{background:white;max-width:100%;height:auto;justify-self:center;border-radius:10px}
 .recovery-lead{border-top:1px solid var(--line);padding-top:12px;margin-bottom:8px}
 .recovery-lead p{margin:0}
+.return-record{padding:18px;border-radius:16px;background:var(--mint);margin:18px 0;overflow-wrap:anywhere}
+.return-record h3{display:flex;gap:9px;align-items:center;margin:0}.return-record p{margin:10px 0;color:var(--ink)}
+.return-proof{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:12px 0}
+.return-record .button{width:100%;min-height:46px;white-space:normal}.return-proof img{width:100%;height:auto;border-radius:6px}
+.return-proof code{font-size:13px;word-break:break-all}.return-proof small{font-size:14px;line-height:1.5}
 .mobile-dock,.action-art{display:none}
 @media(max-width:620px){
  html{scroll-padding-top:76px;scroll-padding-bottom:calc(86px + env(safe-area-inset-bottom))}
