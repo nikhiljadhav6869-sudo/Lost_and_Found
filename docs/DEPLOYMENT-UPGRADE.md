@@ -7,7 +7,7 @@ Use the existing Render service and remote database/photo configuration describe
 1. Run `npm ci --include=dev` on Node 24. Install test browsers with `npx playwright install --with-deps chromium webkit` (omit `--with-deps` on Windows), then run `npm run verify`. Windows uses installed Edge for Chromium checks when available; WebKit is also required.
 2. Keep Render build `npm ci --include=dev && npm run build:local`, start `APP_ORIGIN="$RENDER_EXTERNAL_URL" npm start`, remote storage settings and `SEED_DEMO=false`.
 3. Review and publish the tested commit to the connected branch. Auto-deploy must be enabled for that branch. Do not change existing credentials just to deploy code.
-4. Startup applies migrations 0004 and 0005 once through the existing transactional migration runner. They add tables, columns, indexes and job triggers; they do not drop accounts or reports. Archived backups now include the new tables. Restore tooling requires a matching schema version.
+4. Startup applies outstanding migrations through 0013. Migrations 0011–0013 add personal tags, college controls and recovery certificates. Deploy matching backup and worker code. Restore older archives with their original release before upgrading the restored copy. See the [pilot review](PILOT-REVIEW.md).
 5. Check `/healthz`, `/api/health`, `/api/config`, real versus demo discovery, existing report links and a signed-in account. Confirm private fields are absent from guest responses.
 6. Close older installed-app windows to allow the new offline-only service worker to activate normally.
 

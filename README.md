@@ -23,6 +23,14 @@ A full-stack community lost-and-found application, with a responsive teal/navy/c
 
 [GitHub repository](https://github.com/nikhiljadhav6869-sudo/Lost_and_Found)
 
+## Mobile shortcuts and recovery certificates
+
+On phones, use the two illustrated reporting buttons to start a lost or found report. The bottom bar opens Home, Browse, My items and My claims. The dashboard shows all account tabs in a grid.
+
+After a confirmed return, the recipient can open **My claims → Open conversation → View certificate → Download certificate**. The PNG includes a reference and QR code. Scan it and sign in to the recipient account to compare it with the current app record. The app checks the completed handover and the recipient’s access each time. A screenshot can be edited. This is a receipt for the handover, not a legal title or a government credential.
+
+Platform administrators can open **Moderation → Run deployment checks** and export the results. See the [institutional pilot checklist](docs/PILOT-REVIEW.md) before deployment.
+
 ## Finding an item with a personal QR tag
 
 1. Open your dashboard, select **QR tags**, give the item a private label and choose **Create tag**.
