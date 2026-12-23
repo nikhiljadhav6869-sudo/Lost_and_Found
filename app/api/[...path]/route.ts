@@ -319,6 +319,11 @@ async function handle(req: Request, sessionHeaders: Headers) {
             fail('Only open reports can be edited.');
         const data = reportSchema.parse(b);
         if(data.type!=='lost'&&(data.productData||data.referenceImage))fail('Product references belong on lost-item reports.');
+        if(data.productData?.illustration){
+            if(data.images.length)fail('Choose either an illustration or uploaded photos.');
+            // A drawing can never be used as photographic evidence, even if a client omits the flag.
+            data.referenceImage=true;
+        }
         if(data.productData?.product_url){try{canonicalProductURL(data.productData.product_url);}catch{fail('Enter a public HTTPS product link without account credentials.');}}
         const requestHash=data.submissionId?await digest(JSON.stringify(data)):'';
         if(!existing&&data.submissionId){const receipt=await one('SELECT reportId,requestHash FROM report_submissions WHERE userId=? AND submissionId=?',user.id,data.submissionId);if(receipt){if(receipt.requestHash!==requestHash)fail('This submission was already used for different details.',409);return {id:receipt.reportId};}}
