@@ -1,8 +1,9 @@
 'use client';
+import {t} from '../lib/i18n';
 type Row=Record<string,any>;
 export default function ProductReference({data,change,disabled}:{data:Row;change:(key:string,value:any)=>void;disabled:boolean}){
  return <section className="product-reference" aria-label="Report without an actual photo">
-  <button type="button" className="button secondary" aria-pressed={!!data.noPhoto} onClick={()=>change('noPhoto',!data.noPhoto)} disabled={disabled}>{data.noPhoto?'Use my actual photo':"I Don't Have a Photo"}</button>
+  <button type="button" className="button secondary" aria-pressed={!!data.noPhoto} onClick={()=>change('noPhoto',!data.noPhoto)} disabled={disabled}>{data.noPhoto?t('Use my actual photo'):t('Use a shopping reference')}</button>
   {data.noPhoto&&<div className="product-reference-fields">
    <p>Take a screenshot of the same or a similar item in your shopping app. Add it below as a reference, then fill in your lost item's details yourself.</p>
    <label>Product link (optional)<input type="url" inputMode="url" maxLength={2000} value={data.productLink??data.productData?.product_url??''} disabled={disabled} onChange={e=>change('productLink',e.target.value)} placeholder="Paste an Amazon, Flipkart or other product link"/></label>

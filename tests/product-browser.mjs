@@ -3,7 +3,7 @@ import fs from 'node:fs';
 export async function checkProductReporting(page){
  await page.goto('http://127.0.0.1:3002');await page.locator('.avatar').waitFor();
  await page.getByRole('button',{name:'I lost something',exact:true}).first().click();const d=page.getByRole('dialog');
- await d.getByRole('button',{name:"I Don't Have a Photo",exact:true}).click();
+ await d.getByRole('button',{name:"Use a shopping reference",exact:true}).click();
  assert.equal(await d.getByRole('button',{name:/Extract Product/}).count(),0);
  const unwanted=[];const observe=r=>{if(/product-extract|photo-suggestions/.test(r.url()))unwanted.push(r.url());};page.on('request',observe);
  await d.getByLabel('Product link (optional)').fill('https://any-shopping-app.example/items/headphones');

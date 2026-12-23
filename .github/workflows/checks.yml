@@ -25,6 +25,7 @@ jobs:
       - run: npm run test:upgrades
       - run: node tests/email-codes.mjs
       - run: node tests/products.mjs
+      - run: node tests/illustrations.mjs
       - run: npm run test:auth
       - run: npm run test:storage
       - run: npm run test:intelligence
@@ -33,6 +34,8 @@ jobs:
       - run: npm run test:backup-storage
       - run: node tests/service-health.mjs
       - run: npx playwright install --with-deps chromium webkit
+      - run: node tests/illustration-browser.mjs
+      - run: node tests/illustration-browser.mjs --webkit
       - run: node tests/email-browser.mjs
       - run: node tests/email-browser.mjs --webkit
       - run: npm run test:college-browser
