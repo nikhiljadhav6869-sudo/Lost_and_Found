@@ -23,6 +23,12 @@ A full-stack community lost-and-found application, with a responsive teal/navy/c
 
 [GitHub repository](https://github.com/nikhiljadhav6869-sudo/Lost_and_Found)
 
+## Illustrate a lost item without a photo
+
+Choose **I lost something → No photo? Create AI illustration**. Enter the item name, colour and a public description such as “A navy backpack with two white stripes and a front pocket.” Tap **Generate illustration**, correct the preview, then choose **Use this illustration**. Add the approximate location and tap **Publish report**.
+
+The on-device classifier selects from 28 common item shapes. The drawing is approximate and labelled. Descriptions can be typed or dictated using the existing voice controls. See [illustrations and shopping references](docs/EMAIL-AND-PRODUCT-REPORTING.md) for limits and privacy.
+
 ## Mobile shortcuts and recovery certificates
 
 On phones, use the two illustrated reporting buttons to start a lost or found report. The bottom bar opens Home, Browse, My items and My claims. The dashboard shows all account tabs in a grid.

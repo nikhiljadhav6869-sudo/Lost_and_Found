@@ -16,9 +16,17 @@ Detail fields are visible directly. The Add more details and Draft options / sim
 
 Owners can delete lost and found reports from their dashboard or report options, including completed public returns. Confirmation explains that claims/messages are deleted too. The backend checks ownership and removes linked notifications in the same transaction. Active arranged returns must be completed/cancelled first; college custody records still require staff handling. These safeguards prevent deleting an item while another participant is collecting it. Deleted data can remain in encrypted backups until retention expires; downloaded copies and screenshots cannot be recalled.
 
+## Illustrations for lost reports
+
+Choose **No photo? Create AI illustration** when there are no uploads. The name, public description and colour are processed on the device. A nearest-neighbour classifier compares word and character features against labelled English, Hindi and Marathi examples. A renderer combines a predefined shape, two colours, proportions and a pattern. The 28 shapes are approximate. The app cannot recreate a precise product model, logo or damage. The owner can adjust the result, choose a shape when uncertain, or continue without an image.
+
+**Use this illustration** saves the selection in the draft. Editing the input fields clears the selection. **Publish report** is a separate action. The server stores only validated drawing choices with the existing product metadata. The public report displays a labelled illustration. The app sends no drawing prompt to external services. Private details and location are excluded from drawing generation. As with any report, public fields are shared when published.
+
+The API rejects a drawing on a found report or alongside photo uploads. It forces the reference flag so the matching worker skips the image. Ordinary text and location matching remain active. Use **My items → Edit → Remove illustration** to switch to a real photo. A drawing cannot verify ownership.
+
 ## Manual reference images
 
-Lost reports offer I Don't Have a Photo. Users can add a reference screenshot from any shopping app or website. They enter the item's name, brand, colour, model and description manually. A local privacy check can cover sensitive text in the screenshot. It never fills product fields or calls a retailer. The retired extraction endpoint returns 410 for older clients.
+Lost reports offer **Use a shopping reference**. Users can add a reference screenshot from any shopping app or website. They enter the item's name, brand, colour, model and description manually. A local privacy check can cover sensitive text in the screenshot. It never fills product fields or calls a retailer. The retired extraction endpoint returns 410 for older clients.
 
 A reference link and image are optional. Screenshots retain the existing 15 MB limit and are labelled Reference Product Image, never proof of ownership. Users should crop out personal information before uploading. Reference images do not trigger photo suggestions or physical-photo embeddings. Public text can still support lost/found matching. Private distinguishing details retain existing access controls.
 
