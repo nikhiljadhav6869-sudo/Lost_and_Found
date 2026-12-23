@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
+import {readDownload} from './download.mjs';
 import {PNG} from 'pngjs';
 import {randomBytes} from 'node:crypto';
 import {checkAccessibility} from './accessibility.mjs';
@@ -101,7 +101,7 @@ export async function checkMobileReturn(browser, origin) {
     await owner.getByRole('button',{name:'View certificate'}).click();
     const download=owner.waitForEvent('download');
     await owner.getByRole('link',{name:'Download certificate'}).click();
-    const png=PNG.sync.read(fs.readFileSync(await (await download).path()));
+    const png=PNG.sync.read(await readDownload(await download));
     assert.equal(png.width,1280);assert.equal(png.height,960);
     const reference=await owner.locator('.return-proof code').innerText();
     await owner.goto(origin+'/#certificate='+reference);

@@ -1,5 +1,6 @@
 'use client';
 import Analytics from './Analytics';
+import ReleaseChecks from './ReleaseChecks';
 import { useEffect, useState } from 'react';
 import { requestJson } from '../lib/request';
 type Row = Record<string,any>;
@@ -22,7 +23,7 @@ export default function OperationsStatus() {
     const load=()=>{setError('');return requestJson('admin/operations').then(setStatus).catch(e=>setError(e.message));};
     useEffect(()=>{load();},[]);
     async function loadUsers(next:number){setBusy(true);try{const d=await requestJson('admin/users?page='+next);setUsers(d.items);setPage(next);}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
-    return <><Analytics/><aside className="operations-status" aria-label="Service status"><h2>Service status</h2>
+    return <><Analytics/><ReleaseChecks/><aside className="operations-status" aria-label="Service status"><h2>Service status</h2>
         <button className="text-button" onClick={load}>Refresh status</button>{error&&<p role="alert">{error}</p>}
         {status ? <>
             <p><strong>Storage:</strong> {status.storage==='remote'?'External database and private photo storage':'Local storage — requires a persistent disk'}</p>

@@ -66,6 +66,7 @@ if (storageMode === 'remote') {
 
 export const env = {
   DB, BUCKET,
+  get RELEASE_COMMIT() { return process.env.RENDER_GIT_COMMIT || process.env.RELEASE_COMMIT; },
   get AUTH_EMAIL_CODES() { return process.env.AUTH_EMAIL_CODES; },
   get STORAGE_MODE() { return storageMode; },
   get SEED_DEMO() { return storageMode === 'remote' ? 'false' : process.env.SEED_DEMO; },

@@ -17,6 +17,7 @@ import {recoveryPlan} from '../../../lib/recovery';
 import {reviewEvidence} from '../../../lib/claim-review';
 import {reportAnalytics} from '../../../lib/analytics';
 import {certificate} from '../../../lib/certificates';
+import {readiness} from '../../../lib/readiness';
 export const dynamic = 'force-dynamic';
 type Row = Record<string, any>;
 const db = () => env.DB!;
@@ -385,6 +386,13 @@ async function handle(req: Request, sessionHeaders: Headers) {
     if (path[0] === 'admin') {
         if (!admin)
             fail('Administrator access required.', 403);
+        if(path[1]==='readiness'&&method==='GET'){
+            const config=env as unknown as Row;
+            const auth=authCapabilities();
+            return readiness(db(),{https:url.protocol==='https:',remote:config.STORAGE_MODE==='remote',
+                demoOff:config.SEED_DEMO==='false',codes:auth.emailVerification&&auth.emailCodes,
+                revision:config.RELEASE_COMMIT});
+        }
         if (path[1] === 'operations' && method === 'GET')
             return { storage: (env as unknown as Row).STORAGE_MODE || 'managed', auth: authCapabilities(), cleanup: await maintain(db(), env.BUCKET!), intelligence: await intelligenceAvailable(db()), jobs: await all('SELECT state,count(*) AS count FROM embedding_jobs GROUP BY state'), capacity: await one("SELECT status,created FROM operations WHERE kind='storage' ORDER BY created DESC LIMIT 1"), events: await all('SELECT kind,status,count(*) AS count,round(avg(duration)) AS averageMs FROM operations WHERE created>? AND kind!=\'storage\' GROUP BY kind,status',now()-86400000), users: await one('SELECT count(*) AS count FROM user'), activity: await all("SELECT category,count(*) AS count FROM reports WHERE demo=0 AND hidden=0 GROUP BY category ORDER BY count DESC"), resolution: await one("SELECT count(*) AS measuredReturns,round(avg(c.resolvedAt-r.created)/86400000.0,1) AS averageDays FROM claims c JOIN reports r ON r.id=c.reportId WHERE c.status='Returned' AND c.resolvedAt IS NOT NULL AND r.demo=0") };
         if (path[1] === 'users' && method === 'GET') { const page = Math.max(0,Math.min(10000,Math.floor(Number(url.searchParams.get('page'))||0))); return {items: await all('SELECT id,name,emailVerified,createdAt FROM user ORDER BY createdAt DESC LIMIT 25 OFFSET ?',page*25)}; }

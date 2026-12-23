@@ -106,6 +106,24 @@ await b.call('admin/operations',undefined,'GET',403);const ops=await a.call('adm
 assert.deepEqual(JSON.parse(ops.capacity.status),measurement);
 assert.ok(!ops.events.some(e=>e.kind==='storage'));assert.ok(!JSON.stringify(ops).includes(process.env.BETTER_AUTH_SECRET));
 console.log('PASS admin operations access control and no secrets in response');
+await b.call('admin/readiness',undefined,'GET',403);
+const first=await a.call('admin/readiness');
+assert.equal(first.manual,3);
+assert.ok(first.attention>=3);
+assert.ok(!JSON.stringify(first).includes(process.env.BETTER_AUTH_SECRET));
+assert.ok(!JSON.stringify(first).includes(aid));
+const event=async(kind,status,offset=0)=>env.DB.prepare('INSERT INTO operations(id,kind,status,created) VALUES(?,?,?,?)')
+  .bind(crypto.randomUUID(),kind,status,Date.now()+offset).run();
+const backupStatus=async()=> (await a.call('admin/readiness')).checks.find(x=>x.label.startsWith('Latest backup')).result;
+await event('backup','ok',-37*3600000);assert.equal(await backupStatus(),'attention');
+await event('backup','ok');assert.equal(await backupStatus(),'pass');
+await event('backup','failed');assert.equal(await backupStatus(),'attention');
+await event('backup','ok',3600000);assert.equal(await backupStatus(),'attention');
+await event('storage','private-invalid-measurement');
+const safe=await a.call('admin/readiness');
+assert.ok(!JSON.stringify(safe).includes('private-invalid-measurement'));
+assert.equal(safe.checks.find(x=>x.label.startsWith('Storage below')).result,'attention');
+console.log('PASS admin-only deployment review, fresh, failed, stale and future-dated checks and export privacy');
 const {backupData,restoreBackup}=await import('../local/backup.mjs');
 const password=randomBytes(28).toString('base64url'),archive=await backupData(env.DB,env.BUCKET,password);
 assert.ok(!archive.toString().includes('Private blue stitching'));

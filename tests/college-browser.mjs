@@ -6,6 +6,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {chromium,webkit,expect} from '@playwright/test';
 import {isolate} from './environment.mjs';
 import {checkAccessibility} from './accessibility.mjs';
+import {readDownload} from './download.mjs';
 import {checkPhotoPrivacy} from './photo-browser.mjs';
 isolate('college-browser');
 const origin='http://127.0.0.1:3005';Object.assign(process.env,{PORT:'3005',HOST:'127.0.0.1',APP_ORIGIN:origin});
@@ -39,7 +40,7 @@ try{
  await staff.page.getByRole('button',{name:'Confirm revocation'}).click();
  await expect(staff.page.getByRole('button',{name:'Revoke invitation'})).toHaveCount(0);
  await staff.page.getByText('Membership and invitations',{exact:true}).click();
- const downloading=staff.page.waitForEvent('download');await staff.page.getByRole('button',{name:'Download printable QR poster'}).click();const download=await downloading;const poster=fs.readFileSync(await download.path(),'utf8');assert.match(poster,/<svg x="147" y="260" width="500" height="500"[^>]*viewBox=/);assert.ok(poster.includes('Campus UI'));
+ const downloading=staff.page.waitForEvent('download');await staff.page.getByRole('button',{name:'Download printable QR poster'}).click();const download=await downloading;const poster=(await readDownload(download)).toString('utf8');assert.match(poster,/<svg x="147" y="260" width="500" height="500"[^>]*viewBox=/);assert.ok(poster.includes('Campus UI'));
  await api(staff,'workspaces/'+wid+'/members',{email:finder.email,role:'student'});await api(staff,'workspaces/'+wid+'/members',{email:owner.email,role:'student'});
  await finder.page.goto(origin+'/?college='+wid+'&desk='+desk.id+'&reportType=found');let dialog=finder.page.getByRole('dialog');await expect(dialog.getByLabel('Approximate location')).toHaveValue('Library entrance');
  await dialog.getByLabel('Item name').fill('Blue campus umbrella');await dialog.getByRole('button',{name:'Publish report',exact:true}).click();await expect(finder.page.getByRole('heading',{name:'Blue campus umbrella',exact:true})).toBeVisible();const rid=new URL(finder.page.url()).searchParams.get('report');assert.equal((await api(finder,'reports/'+rid)).report.workspaceId,wid);
@@ -55,11 +56,19 @@ try{
  const metrics=staff.page.locator('.metrics');await metrics.getByLabel('Period',{exact:true}).selectOption('7');
  await expect(metrics.getByText('100%',{exact:true})).toBeVisible();
  const exporting=staff.page.waitForEvent('download');await metrics.getByRole('button',{name:/Download daily/}).click();
- const exportText=fs.readFileSync(await (await exporting).path(),'utf8');
+ const exportText=(await readDownload(await exporting)).toString('utf8');
  assert.equal(exportText.trim().split(/\r?\n/).length,8);assert.ok(!/umbrella|@|Cabinet/i.test(exportText));
  await metrics.getByLabel('Report scope').selectOption('public');
  await expect(metrics.getByText('No reports in this period.')).toBeVisible();
  console.log('PASS admin metrics, scoped filters and daily CSV export');
+ await staff.page.getByRole('button',{name:'Run deployment checks'}).click();
+ await expect(staff.page.getByText(/require human review/)).toBeVisible();
+ const saving=staff.page.waitForEvent('download');
+ await staff.page.getByRole('button',{name:'Download check results'}).click();
+ const receipt=JSON.parse((await readDownload(await saving)).toString('utf8'));
+ assert.equal(receipt.manual,3);assert.ok(receipt.attention>0);
+ assert.ok(!JSON.stringify(receipt).includes(staff.email));
+ console.log('PASS deployment review and download with manual checks outstanding');
  // Start an ordinary public report with the app loaded, then lose the connection.
  await finder.page.goto(origin);await finder.page.getByRole('button',{name:'I found something',exact:true}).first().click();dialog=finder.page.getByRole('dialog');await finder.context.setOffline(true);
  await dialog.getByLabel('Item name').fill('Offline yellow backpack');await dialog.getByLabel('Approximate location').fill('East gate');await dialog.locator('input[type=file][multiple]').setInputFiles({name:'offline.png',mimeType:'image/png',buffer:fs.readFileSync('tests/fixtures/sample.png')});await expect(dialog.getByText('Automatic check unavailable')).toBeVisible();await dialog.getByRole('button',{name:'I checked this photo'}).click();await expect(dialog.getByRole('img',{name:'Upload 1',exact:true})).toBeVisible();await dialog.getByRole('button',{name:'Publish report',exact:true}).click();await expect(finder.page.getByRole('region',{name:'Report submission queue'})).toContainText('Saved locally · waiting to upload');
