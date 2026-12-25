@@ -16,6 +16,7 @@ const checks=[
  ['Email-only access',['tests/email-codes.mjs']],
  ['Lost-item illustration model',['tests/illustrations.mjs']],
  ['Local generator limits and cleanup',['tests/generation-limits.mjs']],
+ ['Cloud photo generation without Windows',['tests/cloud-photos.mjs']],
  ['Illustrated reports',['tests/illustration-browser.mjs']],
  ['WebKit illustrated reports',['tests/illustration-browser.mjs','--webkit']],
  ['Generated reference privacy and publishing',['tests/generated-browser.mjs']],

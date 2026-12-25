@@ -27,6 +27,7 @@ jobs:
       - run: node tests/products.mjs
       - run: node tests/illustrations.mjs
       - run: node tests/generation-limits.mjs
+      - run: node tests/cloud-photos.mjs
       - run: npm run test:auth
       - run: npm run test:storage
       - run: npm run test:intelligence
