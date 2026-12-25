@@ -17,6 +17,7 @@ export async function maintain(db: Database, bucket: R2Bucket, { apply = false, 
     db.prepare('DELETE FROM session WHERE id IN (SELECT id FROM session WHERE expiresAt<? LIMIT 500)').bind(time),
     db.prepare('DELETE FROM verification WHERE id IN (SELECT id FROM verification WHERE expiresAt<? LIMIT 500)').bind(time),
     db.prepare('DELETE FROM operations WHERE id IN (SELECT id FROM operations WHERE created<? LIMIT 1000)').bind(time-30*86400000),
+    db.prepare('DELETE FROM generated_previews WHERE created<?').bind(time-86400000),
     db.prepare('DELETE FROM search_jobs WHERE id IN (SELECT id FROM search_jobs WHERE created<? LIMIT 500)').bind(time-86400000),
   ]);
   for (const { id } of candidates) {

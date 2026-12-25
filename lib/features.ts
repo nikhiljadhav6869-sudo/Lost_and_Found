@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import {generatedReference} from './generated-reference';
 import { cosine, vector, MODEL_VERSION } from './intelligence';
 import { match, similarityLabel, type Matchable } from './matching';
 import {photoSuggestionRoute} from './photo-suggestions';
@@ -47,6 +48,7 @@ export async function featureRoute(db: D1Database, path: string[], method: strin
         if (method === 'POST') {
             if (!await intelligenceAvailable(db)) reject('AI processing is currently offline. You can still use the regular search and filters.',503);
             const input = z.object({query:z.string().trim().max(500).default(''),image:z.string().max(150).optional()}).parse(b);
+            if (generatedReference(input.image)) reject('AI references cannot be analysed as real photos.');
             if (!input.query && !input.image) reject('Enter a description or choose a photo.');
             if (input.image && (!/^\/api\/media\/[a-f0-9-]+\.(jpg|png|webp)$/.test(input.image) || !await one('SELECT 1 FROM uploads WHERE id=? AND owner=?',input.image.slice('/api/media/'.length),user.id))) reject('Use your own uploaded photo.',403);
             if ((await one("SELECT count(*) AS n FROM search_jobs WHERE userId=? AND state IN ('pending','running') AND (attempts<3 OR available>?) AND created>?",user.id,Date.now(),Date.now()-86400000))!.n >= 3) reject('Please wait for your current searches to finish.',429);

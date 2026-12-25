@@ -1,3 +1,9 @@
+import {processGeneratedPreview} from './generated-jobs';
+export async function nextPreview(render:(prompt:string)=>Promise<Uint8Array>,announce:boolean){
+    if(announce)await env.DB!.prepare("INSERT INTO operations(id,kind,status,created) VALUES(?,'generator','ok',?)")
+        .bind(crypto.randomUUID(),Date.now()).run();
+    return processGeneratedPreview(env.DB!,env.BUCKET!,render);
+}
 import { MAX_PHOTO_BYTES } from './photo-limits.mjs';
 import { env } from 'cloudflare:workers';
 import { MODEL_VERSION, publicEmbeddingText } from './intelligence';

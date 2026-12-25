@@ -6,6 +6,8 @@ import { match, matchDifferences, categories, isStrongMatch, type Matchable } fr
 import { multimodal, rankingWeights, MODEL_VERSION, cosine, vector } from '../../../lib/intelligence';
 import { featureRoute, intelligenceAvailable } from '../../../lib/features';
 import { recordOperation } from '../../../lib/operations';
+import {generatedRoute,generatorOnline} from '../../../lib/generated-jobs';
+import {generatedReference} from '../../../lib/generated-reference';
 import { cleanImage } from '../../../lib/images';
 import { z } from 'zod';
 import { ensureDemo } from '../../../lib/demo';
@@ -110,7 +112,7 @@ async function handle(req: Request, sessionHeaders: Headers) {
     }
     if (path[0] === 'health' && method === 'GET') { await one('SELECT 1'); return { ok: true }; }
     if (path[0] === 'config' && method === 'GET')
-        return { auth: authCapabilities(), intelligence: await intelligenceAvailable(db()) };
+        return { auth: authCapabilities(), intelligence: await intelligenceAvailable(db()), photoGeneration:await generatorOnline(db()) };
     const viewer=await current(req, sessionHeaders);
     const platform=!!viewer&&((env as unknown as Row).ADMIN_USER_IDS||'').split(',').map((s:string)=>s.trim()).includes(viewer.id);
     if (path[0] === 'media' && method === 'GET') {
@@ -228,6 +230,10 @@ async function handle(req: Request, sessionHeaders: Headers) {
                 throw e;
             fail('Please send valid form data.');
         }
+    if(path[0]==='generated-previews'){
+        if(!user.emailVerified)fail('Verify your email to generate a reference.',403);
+        return generatedRoute(db(),path,method,b,user.id);
+    }
     if(path[0]==='certificates')return certificate(db(),method,path,b,user.id);
     if (path[0] === 'operator-contact' && method === 'POST') {
         if (!user.emailVerified) fail('Verify your email before requesting a reply.', 403);
@@ -318,6 +324,10 @@ async function handle(req: Request, sessionHeaders: Headers) {
         if (existing && !['Open', 'Claim Pending'].includes(existing.status))
             fail('Only open reports can be edited.');
         const data = reportSchema.parse(b);
+        if(data.images.some(generatedReference)){
+            if(data.type!=='lost'||data.images.length!==1)fail('AI references can only be used alone on a lost report.');
+            data.referenceImage=true;
+        }
         if(data.type!=='lost'&&(data.productData||data.referenceImage))fail('Product references belong on lost-item reports.');
         if(data.productData?.illustration){
             if(data.images.length)fail('Choose either an illustration or uploaded photos.');

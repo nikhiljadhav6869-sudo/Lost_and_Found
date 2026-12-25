@@ -22,6 +22,6 @@ export async function runWorker({batch, heartbeat, watching, stopped, log,
     }
     log({event:'worker_batch',...result});
     if (!watching || stopped()) break;
-    await sleep(result.photos || result.reports || result.searches ? 5000 : 30000);
+    await sleep(result.generated || result.photos || result.reports || result.searches ? 5000 : 30000);
   }
 }

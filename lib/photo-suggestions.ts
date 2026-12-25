@@ -1,3 +1,4 @@
+import {generatedReference} from './generated-reference';
 import {z} from 'zod';
 import {categories} from './matching';
 export const photoSuggestionSchema=z.object({title:z.string().max(100),category:z.string().refine(c=>categories.includes(c)),colour:z.string().max(50),features:z.array(z.string().max(80)).max(4),description:z.string().max(2000)});
@@ -6,6 +7,7 @@ export async function photoSuggestionRoute(db:D1Database,path:string[],method:st
  if(path[0]!=='photo-suggestions')return null;
  if(method==='POST'){
   const image=z.string().regex(/^\/api\/media\/[a-f0-9-]+\.(jpg|png|webp)$/).parse(b.image);
+  if(generatedReference(image))reject('AI references cannot be analysed as real photos.');
   if(!await db.prepare('SELECT 1 FROM uploads WHERE id=? AND owner=?').bind(image.slice(11),userId).first())reject('Choose your own uploaded photo.',403);
   const existing=await db.prepare('SELECT id,state,created FROM photo_suggestions WHERE userId=? AND image=?').bind(userId,image).first<any>();
   if(existing&&existing.created>Date.now()-86400000)return {id:existing.id,state:existing.state};

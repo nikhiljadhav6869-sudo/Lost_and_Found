@@ -4,6 +4,7 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { checkedStorageKey } from './supabase-bucket.mjs';
 const tables = ['user','session','account','verification','workspaces','workspace_members','collection_desks','reports','claims','messages','saved','notifications','blocks','flags','limits','uploads','match_alerts','upload_cleanup','embedding_jobs','embeddings','preferences','match_feedback','operations','search_jobs','photo_suggestions','custody','collection_codes','handover_events','report_submissions','push_subscriptions','push_deliveries','local_migrations'];
+// Transient generation requests expire after 24 hours. Completed media is in uploads.
 tables.push('personal_tags','tag_contacts','return_certificates');
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const migrations = () => fs.readdirSync('drizzle').filter(name => name.endsWith('.sql')).sort().map(name => ({name,sql:fs.readFileSync(path.join('drizzle',name),'utf8')}));

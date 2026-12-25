@@ -45,3 +45,9 @@ export const preferences = sqliteTable('preferences', { userId: text('userId').p
 export const matchFeedback = sqliteTable('match_feedback', { userId: text('userId').notNull().references(() => user.id, {onDelete:'cascade'}), reportId: text('reportId').notNull().references(() => reports.id, {onDelete:'cascade'}), otherId: text('otherId').notNull().references(() => reports.id, {onDelete:'cascade'}), relevant: integer('relevant').notNull(), created: integer('created').notNull() }, t => [uniqueIndex('feedback_unique').on(t.userId,t.reportId,t.otherId)]);
 export const operations = sqliteTable('operations', { id: text('id').primaryKey(), kind: text('kind').notNull(), status: text('status').notNull(), duration: integer('duration'), created: integer('created').notNull() }, t => [index('operations_created').on(t.created)]);
 export const searchJobs = sqliteTable('search_jobs', { workspaceId:text('workspaceId').references(()=>workspaces.id), id: text('id').primaryKey(), userId: text('userId').notNull().references(() => user.id, {onDelete:'cascade'}), query: text('query').notNull(), image: text('image'), state: text('state').notNull().default('pending'), lease: text('lease'), available: integer('available').notNull().default(0), attempts: integer('attempts').notNull().default(0), textVector: text('textVector'), imageVector: text('imageVector'), model: text('model'), created: integer('created').notNull() }, t => [index('search_queue').on(t.state,t.available)]);
+
+export const generatedPreviews=sqliteTable('generated_previews',{
+    id:text('id').primaryKey(),userId:text('userId').notNull().references(()=>user.id,{onDelete:'cascade'}),
+    spec:text('spec').notNull(),state:text('state').notNull().default('pending'),lease:text('lease'),
+    expires:integer('expires').notNull(),created:integer('created').notNull(),image:text('image')
+},t=>[index('generated_previews_user').on(t.userId,t.created),index('generated_previews_queue').on(t.state,t.created)]);
