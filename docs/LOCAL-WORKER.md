@@ -72,7 +72,7 @@ Remove affects only the task derived from this checkout and profile. It leaves p
 
 ## Optional realistic item images
 
-The Windows watch worker can generate an approximate product picture on its CPU. This is optional. The web server and scheduled GitHub jobs do not download weights or perform diffusion. The PC must be awake, connected and signed in with the worker running. Inference uses four CPU threads and several GB of RAM. Budget at least 2 GB of disk for the extra runtime and model. There is no image API key or per-image API fee. Hardware, electricity, network and storage usage still apply.
+The Windows watch worker can generate an approximate product picture on its CPU. For operation while this computer is off, configure [cloud generation](CLOUD-PHOTOS.md). This is optional. The web server and scheduled GitHub jobs do not download weights or perform diffusion. The PC must be awake, connected and signed in with the worker running. Inference uses four CPU threads and several GB of RAM. Budget at least 2 GB of disk for the extra runtime and model. There is no image API key or per-image API fee. Hardware, electricity, network and storage usage still apply.
 
 After the regular worker setup, review the [quantized OpenVINO model](https://huggingface.co/OpenVINO/LCM_Dreamshaper_v7-int8-ov) and [LCM DreamShaper model card and terms](https://huggingface.co/SimianLuo/LCM_Dreamshaper_v7) before enabling it for your deployment. Run these commands from the repository root on the operator PC.
 

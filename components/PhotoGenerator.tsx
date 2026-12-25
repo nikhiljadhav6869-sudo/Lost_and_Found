@@ -23,7 +23,8 @@ export default function PhotoGenerator({userId,drawing,description,choose}:Props
                 if(result.state==='ready'&&generatedReference(result.image)){
                     setImage(result.image);setLoaded(false);setBusy(false);setJob('');return;
                 }
-                if(result.state==='failed'||Date.now()>=deadline)throw Error('Generation timed out. Try again or use the illustration.');
+                if(result.state==='failed')throw Error('Could not generate a preview. Try the instant illustration instead.');
+                if(Date.now()>=deadline)throw Error('Generation timed out. Try again or use the illustration.');
                 setStatus(result.state==='running'?'Creating your preview…':'Waiting for the generator…');
                 timer=window.setTimeout(poll,5000);
             }catch(e){
@@ -55,7 +56,7 @@ export default function PhotoGenerator({userId,drawing,description,choose}:Props
                 setImage('');setChoice({...choice,detail:e.target.value as typeof choice.detail});
             }}>{spec.shape.detail.options.map(d=><option key={d} value={d}>{t(d)}</option>)}</select></label>
         </div>
-        <small>{t('Only the selected features go to the app’s generator. Keep this form open. Allow 1–3 minutes. Up to 6 previews per day.')}</small>
+        <small>{t('Only selected item features may go to Cloudflare AI. Keep this form open. Allow 1–3 minutes. Up to 6 previews per day.')}</small>
         {busy?<p role="status"><Loader2 className="spin" size={16} aria-hidden="true"/> {t(status)}</p>:<>
             {image&&<>
                 <img src={image} alt={t('Private AI preview')} onLoad={()=>setLoaded(true)} onError={()=>{setLoaded(false);setError('Preview unavailable. Please generate again.');}}/>

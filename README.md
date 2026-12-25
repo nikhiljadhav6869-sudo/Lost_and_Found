@@ -25,7 +25,7 @@ A full-stack community lost-and-found application, with a responsive teal/navy/c
 
 ## Illustrate a lost item without a photo
 
-Choose **I lost something → No photo? Create realistic AI photo**. Enter the item name, colour and public description. Tap **Check item details**, confirm the suggested features and tap **Generate realistic photo**. Keep the form open. Review the private image before choosing **Use AI photo** and publishing. This option requires the [local Windows generator](docs/LOCAL-WORKER.md#optional-realistic-item-images) to be online. It uses no paid image API.
+Choose **I lost something → No photo? Create realistic AI photo**. Enter the item name, colour and public description. Tap **Check item details**, confirm the suggested features and tap **Generate realistic photo**. Keep the form open. Review the private image before choosing **Use AI photo** and publishing. The [Cloudflare Workers Free option](docs/CLOUD-PHOTOS.md) runs independently of a laptop once configured. The [Windows generator](docs/LOCAL-WORKER.md#optional-realistic-item-images) also works on its own. Both use the same private preview queue.
 
 For an instant offline drawing, choose **I lost something → No photo? Create AI illustration**. Enter the item name, colour and a public description such as “A navy backpack with two white stripes and a front pocket.” Tap **Generate illustration**, correct the preview, then choose **Use this illustration**. Add the approximate location and tap **Publish report**.
 
