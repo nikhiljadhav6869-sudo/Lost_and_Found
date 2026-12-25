@@ -1,3 +1,5 @@
+import {productPrompt} from '../lib/generated-reference.ts';
+import {cleanImage} from '../lib/images.ts';
 import {boundedBody} from '../lib/body.ts';
 import {processGeneratedPreview} from '../lib/generated-jobs.ts';
 
@@ -33,6 +35,32 @@ export function cloudRenderer(settings=process.env,send=fetch){
             .extend({bottom:40,background:'#123c38'}).composite([{input:label,gravity:'south'}])
             .webp({quality:91}).toBuffer();
     };
+}
+
+// A deployment check uses the cloud renderer directly, with no worker, user,
+// media upload or public trigger. One atomic reservation per database and model.
+// Retain only the outcome, even across restarts. Do not retry failed calls on boot.
+const checkKey='cloud-photo-schnell-v1';
+export async function verifyCloudOnce(db,render){
+    if(!render)return 'disabled';
+    const claim=await db.prepare('INSERT OR IGNORE INTO limits(key,count) VALUES(?,0) RETURNING key').bind(checkKey).first();
+    if(!claim){
+        const previous=await db.prepare('SELECT count FROM limits WHERE key=?').bind(checkKey).first();
+        return previous?.count===1?'verified':previous?.count===0?'pending':'failed';
+    }
+    let ok=false;
+    try{
+        const prompt=productPrompt({version:1,shape:'Backpack',base:'Navy',accent:'White',
+            finish:'Two stripes',profile:'Regular',material:'Canvas',detail:'Front pocket'});
+        const bytes=cleanImage(await render(prompt),'image/webp');
+        const {default:sharp}=await import('sharp');
+        const {width,height,format}=await sharp(bytes).metadata();
+        ok=width===512&&height===552&&format==='webp';
+    }catch{
+        // Keep provider errors, tokens and response bodies out of logs.
+    }
+    await db.prepare('UPDATE limits SET count=? WHERE key=?').bind(ok?1:-1,checkKey).run();
+    return ok?'verified':'failed';
 }
 
 // The same atomic lease is used by the Windows worker. Only wake Render's

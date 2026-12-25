@@ -6,11 +6,17 @@ import {clientIp} from './client-ip.mjs';
 import {drainAuthEmails} from '../lib/auth-email.ts';
 import {processPushJobs} from './push.mjs';
 import {env} from './storage.mjs';
-import {cloudQueue,cloudRenderer} from './cloud-photos.mjs';
+import {cloudQueue,cloudRenderer,verifyCloudOnce} from './cloud-photos.mjs';
 import * as api from '../app/api/[...path]/route.ts';
 import * as auth from '../app/api/auth/[...all]/route.ts';
 // Install only in the web process. Background matching and backup jobs never call the provider.
-env.wakePhotoQueue=cloudQueue(env.DB,env.BUCKET,cloudRenderer());
+const cloud=cloudRenderer();
+env.wakePhotoQueue=cloudQueue(env.DB,env.BUCKET,cloud);
+if(cloud && process.env.RENDER==='true' && process.env.STORAGE_MODE==='remote'){
+  env.cloudPhotoCheck='pending';
+  verifyCloudOnce(env.DB,cloud).then(status=>{env.cloudPhotoCheck=status;})
+    .catch(()=>{env.cloudPhotoCheck='unavailable';});
+}
 env.wakePhotoQueue?.();
 const port=Number(process.env.PORT||3000),host=process.env.HOST||'127.0.0.1';
 const publicOrigin=new URL(process.env.APP_ORIGIN||`http://${host}:${port}`).origin;

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import sharp from 'sharp';
 import {randomBytes} from 'node:crypto';
 import {isolate} from './environment.mjs';
-import {cloudRenderer,cloudQueue} from '../local/cloud-photos.mjs';
+import {cloudRenderer,cloudQueue,verifyCloudOnce} from '../local/cloud-photos.mjs';
 import {processGeneratedPreview} from '../lib/generated-jobs.ts';
 import {productPrompt} from '../lib/generated-reference.ts';
 
@@ -78,6 +78,19 @@ try{
     assert.equal(calls.length,2);
     assert.equal(await DB.prepare("SELECT count(*) AS n FROM generated_previews WHERE spec!=''").first('n'),0);
     assert.equal(await DB.prepare("SELECT count(*) AS n FROM operations WHERE kind='generator'").first('n'),0);
+    assert.equal(await verifyCloudOnce(DB,null),'disabled');
+    const before=await DB.prepare('SELECT count(*) AS n FROM uploads').first('n');
+    let tests=0;
+    const sample=cloudRenderer(settings,async(url,options)=>{
+        tests++;
+        assert.deepEqual(JSON.parse(options.body),{prompt:productPrompt(input),steps:4});
+        return Response.json({success:true,result:{image:fixture.toString('base64')}});
+    });
+    assert.equal(await verifyCloudOnce(DB,sample),'verified');
+    assert.equal(await verifyCloudOnce(DB,sample),'verified');
+    assert.equal(tests,1);
+    assert.equal(await DB.prepare('SELECT count(*) AS n FROM uploads').first('n'),before);
+    console.log('PASS one-time cloud check, no generated media retained or repeat calls');
     console.log('PASS Render queue without laptop heartbeat, simulated FLUX response, privacy, reference label and quota handling');
 }finally{
     release();

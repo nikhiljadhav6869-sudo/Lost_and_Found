@@ -113,7 +113,7 @@ async function handle(req: Request, sessionHeaders: Headers) {
     }
     if (path[0] === 'health' && method === 'GET') { await one('SELECT 1'); return { ok: true }; }
     if (path[0] === 'config' && method === 'GET')
-        return { auth: authCapabilities(), intelligence: await intelligenceAvailable(db()), photoGeneration:!!cloudQueue()||await generatorOnline(db()), cloudPhotoConfigured:!!cloudQueue() };
+        return { auth: authCapabilities(), intelligence: await intelligenceAvailable(db()), photoGeneration:!!cloudQueue()||await generatorOnline(db()), cloudPhotoConfigured:!!cloudQueue(), cloudPhotoSetupCheck:(env as unknown as Row).cloudPhotoCheck };
     const viewer=await current(req, sessionHeaders);
     const platform=!!viewer&&((env as unknown as Row).ADMIN_USER_IDS||'').split(',').map((s:string)=>s.trim()).includes(viewer.id);
     if (path[0] === 'media' && method === 'GET') {
