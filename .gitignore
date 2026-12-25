@@ -77,6 +77,7 @@ next-env.d.ts
 *.lfbackup
 
 /ai-worker/node_modules/
+/ai-worker/generator/node_modules/
 /ai-worker/.cache/
 
 /android/node_modules/

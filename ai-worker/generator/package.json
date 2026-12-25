@@ -1,0 +1,8 @@
+{
+  "name": "lost-found-local-diffusion",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "openvino-node": "2026.5.1"
+  }
+}
