@@ -208,3 +208,10 @@
 .art-options label:last-child{grid-column:1/-1}
 img.generated-cover.generated-cover{object-fit:contain;background:#eaf1eb}
 @media(max-width:430px){.item-art{padding:12px}.art-options{grid-template-columns:1fr}}
+
+.report-form .create-photo{width:100%;min-height:48px;margin-bottom:10px;white-space:normal;font-size:15px}
+.photo-generator{display:grid;gap:12px;padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.photo-generator .art-options label:last-child{grid-column:auto}
+.photo-generator p{font-size:14px;line-height:1.5}
+.photo-generator [role=alert]{color:var(--ink);font-weight:600}
+.art-preview .photo-generator img,.art-preview img[src^="/api/media/"]{aspect-ratio:auto;max-height:400px;object-fit:contain}
