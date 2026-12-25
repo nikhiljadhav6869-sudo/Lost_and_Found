@@ -16,6 +16,14 @@ Detail fields are visible directly. The Add more details and Draft options / sim
 
 Owners can delete lost and found reports from their dashboard or report options, including completed public returns. Confirmation explains that claims/messages are deleted too. The backend checks ownership and removes linked notifications in the same transaction. Active arranged returns must be completed/cancelled first; college custody records still require staff handling. These safeguards prevent deleting an item while another participant is collecting it. Deleted data can remain in encrypted backups until retention expires; downloaded copies and screenshots cannot be recalled.
 
+## Realistic AI images for lost reports
+
+A verified user without a photo can choose **No photo? Create realistic AI photo** and enter a description such as “Navy canvas backpack with two white stripes and a front pocket.” Tap **Check item details** to correct the suggested shape, colours, pattern, material and one visible feature. Only these preset choices are passed to the local image model. For unsupported items, select a close shape or skip the picture. Cards use the illustration option.
+
+Tap **Generate realistic photo** and keep the form open. Check the image carefully because the generator can miss stripes, change colours or invent details. Choose **Try another photo**, **Use instant illustration instead** or **Use AI photo**. Selecting the AI image saves it with the draft. Publish separately when ready. Changing the name, description or colour clears the selection. Removing the image from a report makes it private again unless another visible report uses it.
+
+The picture is labelled and excluded from visual matching. It cannot establish ownership. Never put private verification details into a public description. Each generation attempt, including a retry, counts toward the limit. If the computer is offline, use a drawing or continue without an image.
+
 ## Illustrations for lost reports
 
 Choose **No photo? Create AI illustration** when there are no uploads. The name, public description and colour are processed on the device. A nearest-neighbour classifier compares word and character features against labelled English, Hindi and Marathi examples. A renderer combines a predefined shape, two colours, proportions and a pattern. The 28 shapes are approximate. The app cannot recreate a precise product model, logo or damage. The owner can adjust the result, choose a shape when uncertain, or continue without an image.

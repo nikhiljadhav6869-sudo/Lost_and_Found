@@ -69,3 +69,20 @@ pwsh -NoProfile -File .\scripts\windows-worker.ps1 -Action Remove -ForgetCredent
 Remove affects only the task derived from this checkout and profile. It leaves provider credentials unchanged and retains the encrypted local configuration unless `-ForgetCredentials` is supplied. Unfinished database leases expire and are safely retried by a later worker. To update the checkout or move Node, stop the worker first; remove and reinstall the task if either absolute path changes.
 
 `node tests/windows-worker.mjs` checks strict remote configuration, sanitized log events, bounded retries, a synthetic Windows DPAPI round-trip, active-mutex exclusion, and recovery after forcibly stopping a synthetic mutex owner. The Windows checks default to Windows PowerShell 5.1; to use PowerShell 7, set `WORKER_TEST_POWERSHELL` to its absolute executable path. The test creates no scheduled task and contacts no production service. `node tests/windows-worker-mutex.mjs` runs just the mutex checks. Operational activation additionally requires a real heartbeat and queue-processing check.
+
+## Optional realistic item images
+
+The Windows watch worker can generate an approximate product picture on its CPU. This is optional. The web server and scheduled GitHub jobs do not download weights or perform diffusion. The PC must be awake, connected and signed in with the worker running. Inference uses four CPU threads and several GB of RAM. Budget at least 2 GB of disk for the extra runtime and model. There is no image API key or per-image API fee. Hardware, electricity, network and storage usage still apply.
+
+After the regular worker setup, review the [quantized OpenVINO model](https://huggingface.co/OpenVINO/LCM_Dreamshaper_v7-int8-ov) and [LCM DreamShaper model card and terms](https://huggingface.co/SimianLuo/LCM_Dreamshaper_v7) before enabling it for your deployment. Run these commands from the repository root on the operator PC.
+
+```powershell
+npm ci --prefix ai-worker/generator
+node ai-worker/generator/setup.mjs
+```
+
+Setup downloads approximately 1 GB once, verifies the pinned model files, tests CPU compilation and writes the local switch `.sites-runtime/photo-model/enabled`. Restart the worker when upgrading its code. After loading, the generator signals readiness through `/api/config` as `photoGeneration: true`. Delete only the switch file to stop taking new jobs. Restart to release memory. Readiness expires after four minutes without an update.
+
+The server accepts only item presets from verified accounts. It allows one active job per user and four in total, with six requests per user and 60 globally over a rolling 24 hours. Jobs time out after ten minutes. Unfinished preview jobs are excluded from backups. Generated WebP files follow the ordinary media lifecycle. Never commit model weights, generated files or worker settings.
+
+After a local build, run `node tests/generated-browser.mjs --real` for an isolated CPU test with a local database. Standard browser tests use a fixed WebP fixture and do not load weights. Review output manually for quality, including unexpected people or text. Generated objects are approximations and must be reviewed before publication.

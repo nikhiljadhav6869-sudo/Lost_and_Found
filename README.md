@@ -25,7 +25,9 @@ A full-stack community lost-and-found application, with a responsive teal/navy/c
 
 ## Illustrate a lost item without a photo
 
-Choose **I lost something → No photo? Create AI illustration**. Enter the item name, colour and a public description such as “A navy backpack with two white stripes and a front pocket.” Tap **Generate illustration**, correct the preview, then choose **Use this illustration**. Add the approximate location and tap **Publish report**.
+Choose **I lost something → No photo? Create realistic AI photo**. Enter the item name, colour and public description. Tap **Check item details**, confirm the suggested features and tap **Generate realistic photo**. Keep the form open. Review the private image before choosing **Use AI photo** and publishing. This option requires the [local Windows generator](docs/LOCAL-WORKER.md#optional-realistic-item-images) to be online. It uses no paid image API.
+
+For an instant offline drawing, choose **I lost something → No photo? Create AI illustration**. Enter the item name, colour and a public description such as “A navy backpack with two white stripes and a front pocket.” Tap **Generate illustration**, correct the preview, then choose **Use this illustration**. Add the approximate location and tap **Publish report**.
 
 The on-device classifier selects from 28 common item shapes. The drawing is approximate and labelled. Descriptions can be typed or dictated using the existing voice controls. See [illustrations and shopping references](docs/EMAIL-AND-PRODUCT-REPORTING.md) for limits and privacy.
 
