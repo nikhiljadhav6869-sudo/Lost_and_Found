@@ -17,6 +17,8 @@ const checks=[
  ['Lost-item illustration model',['tests/illustrations.mjs']],
  ['Illustrated reports',['tests/illustration-browser.mjs']],
  ['WebKit illustrated reports',['tests/illustration-browser.mjs','--webkit']],
+ ['Generated reference privacy and publishing',['tests/generated-browser.mjs']],
+ ['WebKit generated reference publishing',['tests/generated-browser.mjs','--webkit']],
  ['Manual product references',['tests/products.mjs']],
  ['Authentication recovery',['tests/auth-recovery.mjs']],
  ['Storage transactions',['tests/storage.mjs']],

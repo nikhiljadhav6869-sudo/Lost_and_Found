@@ -36,6 +36,8 @@ jobs:
       - run: npx playwright install --with-deps chromium webkit
       - run: node tests/illustration-browser.mjs
       - run: node tests/illustration-browser.mjs --webkit
+      - run: node tests/generated-browser.mjs
+      - run: node tests/generated-browser.mjs --webkit
       - run: node tests/email-browser.mjs
       - run: node tests/email-browser.mjs --webkit
       - run: npm run test:college-browser
@@ -62,6 +64,7 @@ jobs:
           # Both models use the bundled CPU runtime.
           ONNXRUNTIME_NODE_INSTALL_CUDA: 'skip'
       - run: npm audit --prefix ai-worker --omit=dev --audit-level=high
+      - run: npm audit --prefix ai-worker/generator --omit=dev --audit-level=high
       - uses: actions/cache@v4
         with:
           path: ai-worker/.cache
