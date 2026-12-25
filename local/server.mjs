@@ -5,8 +5,13 @@ import {Readable} from 'node:stream';
 import {clientIp} from './client-ip.mjs';
 import {drainAuthEmails} from '../lib/auth-email.ts';
 import {processPushJobs} from './push.mjs';
+import {env} from './storage.mjs';
+import {cloudQueue,cloudRenderer} from './cloud-photos.mjs';
 import * as api from '../app/api/[...path]/route.ts';
 import * as auth from '../app/api/auth/[...all]/route.ts';
+// Install only in the web process. Background matching and backup jobs never call the provider.
+env.wakePhotoQueue=cloudQueue(env.DB,env.BUCKET,cloudRenderer());
+env.wakePhotoQueue?.();
 const port=Number(process.env.PORT||3000),host=process.env.HOST||'127.0.0.1';
 const publicOrigin=new URL(process.env.APP_ORIGIN||`http://${host}:${port}`).origin;
 const root=path.resolve('dist/local');

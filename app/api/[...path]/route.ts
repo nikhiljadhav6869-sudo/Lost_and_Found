@@ -23,6 +23,7 @@ import {readiness} from '../../../lib/readiness';
 export const dynamic = 'force-dynamic';
 type Row = Record<string, any>;
 const db = () => env.DB!;
+const cloudQueue = () => (env as unknown as {wakePhotoQueue?:()=>Promise<void>}).wakePhotoQueue;
 const one = (sql: string, ...p: any[]) => db().prepare(sql).bind(...p).first<Row>();
 const all = async (sql: string, ...p: any[]) => (await db().prepare(sql).bind(...p).all<Row>()).results;
 const run = (sql: string, ...p: any[]) => db().prepare(sql).bind(...p).run();
@@ -112,7 +113,7 @@ async function handle(req: Request, sessionHeaders: Headers) {
     }
     if (path[0] === 'health' && method === 'GET') { await one('SELECT 1'); return { ok: true }; }
     if (path[0] === 'config' && method === 'GET')
-        return { auth: authCapabilities(), intelligence: await intelligenceAvailable(db()), photoGeneration:await generatorOnline(db()) };
+        return { auth: authCapabilities(), intelligence: await intelligenceAvailable(db()), photoGeneration:!!cloudQueue()||await generatorOnline(db()), cloudPhotoConfigured:!!cloudQueue() };
     const viewer=await current(req, sessionHeaders);
     const platform=!!viewer&&((env as unknown as Row).ADMIN_USER_IDS||'').split(',').map((s:string)=>s.trim()).includes(viewer.id);
     if (path[0] === 'media' && method === 'GET') {
@@ -232,7 +233,7 @@ async function handle(req: Request, sessionHeaders: Headers) {
         }
     if(path[0]==='generated-previews'){
         if(!user.emailVerified)fail('Verify your email to generate a reference.',403);
-        return generatedRoute(db(),path,method,b,user.id);
+        return generatedRoute(db(),path,method,b,user.id,cloudQueue());
     }
     if(path[0]==='certificates')return certificate(db(),method,path,b,user.id);
     if (path[0] === 'operator-contact' && method === 'POST') {

@@ -8,7 +8,7 @@ function reject(message:string,status:number):never{throw Object.assign(Error(me
 export async function generatorOnline(db:D1Database,now=Date.now()){
     return !!await db.prepare("SELECT 1 FROM operations WHERE kind='generator' AND status='ok' AND created BETWEEN ? AND ? LIMIT 1").bind(now-4*minute,now).first();
 }
-export async function generatedRoute(db:D1Database,path:string[],method:string,input:unknown,userId:string){
+export async function generatedRoute(db:D1Database,path:string[],method:string,input:unknown,userId:string,wakeCloud?:(()=>Promise<void>)|null){
     const now=Date.now();
     if(method==='GET'&&path.length===2){
         const id=z.string().uuid().parse(path[1]);
@@ -20,7 +20,7 @@ export async function generatedRoute(db:D1Database,path:string[],method:string,i
     if(method!=='POST'||path.length!==1)reject('Unknown action.',404);
     const data=spec.parse(input);
     if(data.shape==='Card')reject('Use the illustration option for cards.',400);
-    if(!await generatorOnline(db,now))reject('Photo generator is offline. Try the instant illustration instead.',409);
+    if(!wakeCloud&&!await generatorOnline(db,now))reject('Photo generator is offline. Try the instant illustration instead.',409);
     const id=crypto.randomUUID();
     // Enforce per-user and global queue bounds in the same write.
     const inserted=await db.prepare(`INSERT INTO generated_previews(id,userId,spec,expires,created)
@@ -31,6 +31,7 @@ export async function generatedRoute(db:D1Database,path:string[],method:string,i
           AND (SELECT count(*) FROM generated_previews WHERE created>?)<60 RETURNING id`)
         .bind(id,userId,JSON.stringify(data),now+10*minute,now,userId,now-86400000,userId,now,now,now-86400000).first();
     if(!inserted)reject('Generation is busy or the daily limit was reached. Try the illustration instead.',429);
+    void wakeCloud?.();
     return {id,state:'pending'};
 }
 
